@@ -1,6 +1,6 @@
 /* Service worker : garde la page pour un démarrage rapide et hors ligne.
    Il ne touche jamais à api.github.com ni à rien hors de ce site. */
-const CACHE = 'psf-7d59841517c9';
+const CACHE = 'psf-a67d62fe58d2';
 const BASE = ['./', 'index.html', 'sync.js', 'manifest.webmanifest', 'icones/icone-192.png', 'icones/icone-512.png'];
 
 self.addEventListener('install', e => {

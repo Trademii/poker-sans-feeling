@@ -119,15 +119,16 @@ const L=[
  {s:'point',p:['Avant tes cartes, regarde ton stack. Divise tes jetons par la big blind : c’est ton nombre de BB.','30 000 jetons, c’est énorme avec une BB à 300, et minuscule avec une BB à 5 000.']},
  {toy:'mots'},
  {toy:'stack'},{q:'t1'},
- {s:'shock',p:['Sous 12 BB, un petit open te coûte déjà trop pour fold ensuite. Il ne reste que deux choix : push or fold.','Tu aimes ce moment du tournoi ? Tant mieux, c’est l’un des plus simples à apprendre.']},
- {s:'think',p:['Un shove gagne de deux façons : ils fold (c’est la fold equity), ou tu as la meilleure main au showdown. Caller un all-in ne gagne que de la seconde.','Donc ta range de call est plus serrée que ta range de shove.']},
- {q:'t2'}],
+ {s:'shock',p:['Sous 12 BB, un petit open te coûte déjà trop pour fold ensuite. Si personne n’a raise avant toi, il ne reste que deux choix : push or fold.','Tu aimes ce moment du tournoi ? Tant mieux, c’est l’un des plus simples à apprendre.']},
+ {s:'think',p:['Un shove gagne de deux façons : ils fold (c’est la fold equity), ou tu as la meilleure main au showdown. Caller un all-in ne gagne que de la seconde.','Donc ta range de call est plus serrée que ta range de shove.','Et si quelqu’un a déjà raise ? Son raise montre de la force : il fold beaucoup moins, et ta fold equity fond. Shove seulement avec une main forte, par exemple 88+ ou AJ+. Le reste : fold. Push or fold ne veut pas dire push avec tout.']},
+ {q:'t2'},{q:'t7'}],
  qs:[q('t1','9 000 jetons, BB à 600. Combien de BB ?',['9','15','54'],1,'9 000 divisé par 600 = 15.'),
  q('t2','CO, 10 BB, tout le monde a fold.',['Open à 2,25 BB','Shove','Fold'],1,'À 10 BB au CO, tous les As se shovent, et un petit open n’a plus de sens.',['As','4d']),
  q('t3','UTG, 10 BB, premier à parler.',['Shove','Fold'],1,'Sept joueurs derrière toi : la range de shove ici est 55+, AT+, KJ+, QJs, JTs.',['Kh','Td']),
  q('t4','Tu opens avec 30 BB. Quel sizing ?',['2,25 BB','4 BB','Shove'],0,'De 12 à 40 BB : 2,25 BB, quelle que soit ta main.'),
  q('t5','Pourquoi faut-il une main plus forte pour caller un all-in que pour shove ?',['Celui qui shove a de la fold equity','Celui qui call met plus de jetons','Les blinds augmentent'],0,'Un shove gagne aussi quand tout le monde fold. Un call, non.'),
  q('t6','Tu as 8 BB et tu ne reçois rien depuis longtemps. Quel est le danger ?',['Attendre que les blinds te mangent','Shove trop tôt','Changer de table'],0,'Sous 6 BB, tu n’as presque plus de fold equity. Mieux vaut shove un peu large avant.'),
+ q('t7','BB, 11 BB. La SB vient de raise à 3 BB. (ta main du 01/12)',['Shove','Fold'],1,'Elle a raise, donc elle fold peu. Si elle call, il te faut 40 % d’equity. Fold, et garde tes 10 BB pour un meilleur spot.',['Qc','Ts']),
  q('w3','« Shove », c’est…',['Mettre all-in','Voler les antes','Fold preflop'],0,'On dit aussi push ou jam.')]},
 {n:'Pot odds',k:'cote',goal:'Un all-in devant toi : une division décide, pas le courage.',w:[['Pot odds','le prix du call : call / (pot + call)'],['Equity','tes chances de gagner le pot, en %'],['Range adverse','les mains avec lesquelles il joue comme ça'],['+EV, -EV','rapporte, ou coûte, en moyenne et à long terme'],['Showdown','le moment où on montre les cartes']],sc:[
  {s:'shock',hand:['Ks','4s'],p:['17 h 08, ton tournoi du 30 novembre. Tu as open K4s, un joueur shove 83 BB de plus. Tu call, tu gagnes. Bonne décision ?']},
@@ -206,7 +207,7 @@ const L=[
 ];
 const QALL={};L.forEach((l,i)=>l.qs.forEach(x=>{x.lv=i;QALL[x.id]=x}));
 /* ---------- Mémoire ---------- */
-const KEY='psf1',DAY=864e5;const TKEY='psf1key',SITE_VERSION='7d59841517c9';let S={lv:{},q:{}},conf={},sync='none';
+const KEY='psf1',DAY=864e5;const TKEY='psf1key',SITE_VERSION='a67d62fe58d2';let S={lv:{},q:{}},conf={},sync='none';
 try{const x=JSON.parse(localStorage.getItem(KEY));if(x&&x.lv&&x.q)S=x}catch(e){}
 const num=x=>typeof x==='number'&&isFinite(x)?x:0;
 function merge(a,b){const o={lv:{},q:{}};for(const k of new Set([...Object.keys(a.lv||{}),...Object.keys(b.lv||{})])){const x=(a.lv||{})[k]||{},y=(b.lv||{})[k]||{},f=[num(x.first),num(y.first)].filter(Boolean);o.lv[k]={best:Math.max(num(x.best),num(y.best)),first:f.length?Math.min(...f):0,kept:!!(x.kept||y.kept)}}
