@@ -1,0 +1,372 @@
+<!doctype html>
+<html lang="fr"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#FFFFFF">
+<title>Poker sans feeling</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icones/icone-192.png">
+<style>:root{padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}body{margin:0;font:14px system-ui}img{max-width:100%}[hidden]{display:none!important}</style>
+<script>if('serviceWorker' in navigator)addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})</script>
+</head><body>
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>Poker sans feeling</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gochi+Hand&family=Patrick+Hand&display=swap">
+<style>
+/* Mise en page : un carnet de croquis. La table dessinée sert de carte ; un siège = une planche qu'on déroule case par case. Un seul look, papier blanc. */
+:root{color-scheme:light;--paper:#FFFFFF;--ink:#1B1B1B;--soft:#5C5C5C;--red:#D42A21;--hi:#FFEB7A;--hi2:#FFF6C2;--ok:#DDF3D8;--ko:#FBDCD9;
+--disp:"Gochi Hand","Segoe Print","Comic Sans MS",cursive;--body:"Patrick Hand","Segoe Print","Comic Sans MS",cursive;--wob:255px 18px 225px 18px/18px 225px 18px 255px;--wob2:18px 225px 18px 255px/255px 18px 225px 18px}
+*{box-sizing:border-box}
+body{background:var(--paper);color:var(--ink);font:400 22px/1.38 var(--body);padding-block:20px 64px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+#app{max-width:720px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr);gap:26px}
+h1,h2,h3{font-family:var(--disp);font-weight:400;line-height:1.08;margin:0;text-wrap:balance}
+h1{font-size:clamp(42px,10vw,62px)}h2{font-size:38px}h3{font-size:28px}
+h1 u{text-decoration:none;background:linear-gradient(transparent 62%,var(--hi) 62% 92%,transparent 92%)}
+p{margin:0}.soft{color:var(--soft)}.small{font-size:20px}
+button{font:400 23px/1.2 var(--body);color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px dashed var(--red);outline-offset:4px}
+.btn,.opt,.chip{background:var(--paper);border:3px solid var(--ink);border-radius:var(--wob);padding:13px 22px;min-height:52px}
+.btn{background:var(--hi)}.btn.alt{background:var(--paper)}.btn:hover:not(:disabled),.chip:hover,.opt:hover:not(:disabled){background:var(--hi2)}.btn:hover:not(:disabled):not(.alt){background:#FFDF3D}
+.btn:disabled{opacity:.45;cursor:default}
+.row{display:flex;flex-wrap:wrap;gap:14px;align-items:center}
+.top{display:flex;flex-wrap:wrap;gap:18px;align-items:end;justify-content:space-between}
+.rank{display:flex;gap:14px;align-items:center}
+.pcard{display:inline-grid;place-items:center;text-align:center;width:52px;height:72px;border:3px solid var(--ink);border-radius:9px 12px 8px 13px;background:#fff;font:400 27px/1 var(--disp);flex:none;transform:rotate(-3deg)}
+.pcard+.pcard{transform:rotate(4deg)}.pcard.r{color:var(--red)}.pcard b{display:block;font:400 23px/1 serif;margin-top:3px}
+.table{position:relative;width:100%;aspect-ratio:1.18;margin:0 auto}
+.table>svg{position:absolute;inset:0;width:100%;height:100%}
+.felt{position:absolute;left:28%;right:28%;top:38%;bottom:38%;display:grid;place-items:center;text-align:center}
+.felt h3{color:var(--red)}
+.seat{position:absolute;transform:translate(-50%,-50%);width:clamp(84px,20vw,132px);background:none;border:0;padding:0;text-align:center;font:400 clamp(17px,4.4vw,21px)/1.05 var(--body);color:var(--ink);display:grid;justify-items:center;gap:1px}
+.seat svg{width:clamp(46px,11vw,62px);height:auto;display:block}
+.seat span{padding:0 4px;border-radius:6px}.seat.cur .nm{background:var(--hi)}.noms{aspect-ratio:1.1}.noms .seat .nm{font-size:22px}.panel.t1 .seat.cur .nm{background:var(--red);color:#fff}.seat:hover .nm{text-decoration:underline wavy var(--red) 2px;text-underline-offset:4px}
+.stars{letter-spacing:2px;font-size:18px;color:#8A8A8A}.stars i{font-style:normal;color:var(--red)}
+.panel{background:var(--paper);border:3.5px solid var(--ink);border-radius:10px 14px 8px 16px/14px 9px 15px 10px;padding:20px;display:grid;grid-template-columns:minmax(0,1fr);gap:16px;scroll-margin-top:16px}
+.panel.t1,.panel.t2{background:var(--hi2)}
+.case{padding:0;overflow:hidden;gap:0}.case .art{border-bottom:3.5px solid var(--ink);background:var(--paper)}.case .art svg{display:block;width:100%;height:auto}.case .cap{padding:16px 20px 20px;display:grid;gap:10px}.case.t2 .art{background:var(--hi2)}.case.t2{background:var(--paper)}
+.say{display:grid;grid-template-columns:96px minmax(0,1fr);gap:18px;align-items:center}.say svg{width:96px;height:auto;display:block}
+@media(max-width:480px){.say{grid-template-columns:72px minmax(0,1fr);gap:12px}.say svg{width:72px}.panel{padding:16px}.case{padding:0}.table{aspect-ratio:.8}.felt{left:24%;right:24%}}
+.hand{display:inline-flex;gap:4px;padding:2px 4px}
+.opts{display:grid;gap:12px}.opt{text-align:left}.opt:nth-child(even){border-radius:var(--wob2)}
+.opt.good{background:var(--ok)!important}.opt.bad{background:var(--ko)!important}.opt:disabled{cursor:default}
+.why{border-top:3px dashed var(--ink);padding-top:14px;display:grid;gap:6px}
+.bar{height:20px;border:3px solid var(--ink);border-radius:var(--wob);background:var(--paper);overflow:hidden}.bar>div{height:100%;background:repeating-linear-gradient(115deg,var(--red) 0 5px,#F47A73 5px 9px);transition:width .3s}
+.big{font:400 clamp(46px,12vw,66px)/1 var(--disp);color:var(--red)}
+label{display:grid;gap:4px}input[type=range]{width:100%;accent-color:var(--red);height:34px;margin:0}
+.chips{display:flex;flex-wrap:wrap;gap:10px}.chip{font-size:20px;padding:8px 16px;min-height:46px}.chip[aria-pressed=true]{background:var(--ink);color:#fff}
+.grid{display:grid;grid-template-columns:repeat(13,minmax(0,1fr));gap:2px}
+.grid button{border:1.5px solid #BDBDBD;border-radius:4px 6px 3px 5px;background:#fff;color:#6B6B6B;font:400 clamp(10px,2.7vw,17px)/1 var(--body);aspect-ratio:1;padding:0;min-width:0}
+.grid button.on{background:var(--hi);color:var(--ink);border-color:var(--ink)}.grid button.sel{outline:3px solid var(--red);outline-offset:-1px}
+.split{display:flex;height:48px;border:3px solid var(--ink);border-radius:var(--wob);overflow:hidden}.split div{display:grid;place-items:center;min-width:0;overflow:hidden;white-space:nowrap}.split .a{background:#fff}.split .b{background:var(--red);color:#fff}
+.dots{display:grid;grid-template-columns:repeat(20,minmax(0,1fr));gap:4px;max-width:520px}.dots i{aspect-ratio:1;border-radius:52% 48% 55% 45%;background:#fff;border:2px solid var(--ink)}.dots i.h{background:var(--red)}
+.note{border:3px dashed var(--ink);border-radius:14px 10px 16px 9px;padding:16px 18px;display:grid;gap:8px}
+.stack{display:grid;grid-template-columns:minmax(0,1fr);gap:22px}
+@media(prefers-reduced-motion:no-preference){.in{animation:pop .28s ease-out}@keyframes pop{from{transform:translateY(12px) rotate(-.6deg)}}.seat.cur svg{animation:hop 1.6s ease-in-out infinite}@keyframes hop{50%{transform:translateY(-5px)}}}
+.lex{margin:0;display:grid;gap:10px}.lex dt{font-family:var(--disp);font-size:25px;color:var(--red);line-height:1}.lex dd{margin:0 0 4px}
+</style>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><filter id="w" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".022" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="6"/></filter></defs></svg>
+<div id="app"><h1>Poker sans feeling</h1><p>Chargement de la table…</p></div>
+<script src="sync.js"></script>
+<script>
+"use strict";
+/* ---------- Poker : fourchettes ---------- */
+const RK='AKQJT98765432';
+function expand(s){const R='23456789TJQKA',o=new Set();for(let t of s.split(' ')){const plus=t.endsWith('+');t=t.replace('+','');const a=R.indexOf(t[0]),b=R.indexOf(t[1]);if(a===b){for(let x=a;x<=(plus?12:a);x++)o.add(R[x]+R[x])}else for(let y=b;y<=(plus?a-1:b);y++)o.add(R[a]+R[y]+t[2])}return o}
+const EARLY=expand('55+ A9s+ KTs+ QTs+ JTs T9s AJo+ KQo'),HJR=expand('33+ A8s+ KTs+ QTs+ JTs T9s 98s ATo+ KJo+'),COR=expand('22+ A2s+ K9s+ Q9s+ J9s+ T8s+ 98s 87s 76s A8o+ KTo+ QTo+ JTo'),BTR=expand('22+ A2s+ K5s+ Q7s+ J7s+ T7s+ 97s+ 86s+ 75s+ 65s 54s A2o+ K9o+ Q9o+ J9o+ T9o');
+const SEATS=[['UTG',7,EARLY],['UTG+1',6,EARLY],['LJ',5,EARLY],['HJ',4,HJR],['CO',3,COR],['BTN',2,BTR],['SB',1,COR]];
+const combos=S=>[...S].reduce((n,x)=>n+(x.length===2?6:x[2]==='s'?4:12),0),pct=S=>Math.round(100*combos(S)/1326);
+/* ---------- Contenu ---------- */
+const q=(id,t,opts,a,why,hand)=>({id,t,opts,a,why,hand});
+const L=[
+{n:'Position',k:'place',goal:'Pourquoi la même main s’open ici et se fold là.',w:[['Fold','jeter ta main (se coucher)'],['Check','ne rien mettre, quand personne n’a bet'],['Bet','mettre des jetons en premier dans un tour (miser)'],['Call','mettre autant que l’adversaire (suivre, payer)'],['Raise','mettre plus que l’adversaire (relancer)'],['Open','le premier raise preflop, quand les joueurs avant toi ont tous fold'],['Preflop, flop, turn, river','avant les cartes communes, puis 3 cartes, la 4e, la 5e'],['Range','toutes les mains possibles dans une situation'],['In position (IP)','tu parles après ton adversaire postflop'],['Out of position (OOP)','tu parles avant lui postflop']],sc:[
+ {s:'hi',p:['Salut. Je suis le button (BTN), le disque qui tourne autour de la table.','Au button, on parle en dernier sur le flop, la turn et la river. On est in position : c’est la meilleure place, on a vu tout le monde agir avant de choisir.']},
+ {toy:'mots'},
+ {toy:'noms'},
+ {q:'p8'},
+ {s:'think',hand:['Qs','8h'],p:['Tu prends Q8o comme main moyenne, et tu joues plus large au-dessus. L’idée est juste contre une seule personne : Q8o gagne 53 fois sur 100.','Contre sept, elle gagne 12 fois sur 100. Une part égale ferait 12,5. Être au-dessus de la moyenne ne suffit donc pas : ce qui compte, c’est combien de joueurs peuvent encore te dépasser.']},
+ {toy:'seats'},
+ {q:'p1'},
+ {s:'point',p:['Voici ce que montrent tes 731 mains : tu opens 28 % des mains en early position (UTG, UTG+1, LJ), et 28 % au BTN.','Ta position ne semble presque rien changer à ta range. C’est ça, jouer au feeling, et c’est la première chose à réparer. (Au BTN, 32 situations seulement : c’est un indice, pas une preuve.)']},
+ {q:'p2'}],
+ qs:[q('p1','Pourquoi ta range d’open est-elle plus large au BTN qu’UTG ?',['Il reste deux joueurs derrière toi, et tu seras in position','Le BTN reçoit de meilleures cartes','Les blinds sont obligées de fold'],0,'Deux raisons : moins de joueurs peuvent avoir une grosse main, et tu joues le postflop avec plus d’informations.'),
+ q('p2','Quelle position est la plus difficile à jouer ?',['SB','CO','BTN'],0,'La SB est out of position postflop : elle parle en premier à chaque tour, sans aucune information. Le BTN, lui, est toujours in position.'),
+ q('p3','Table 8-max, tu es UTG. Combien de joueurs peuvent encore te dépasser ?',['7','4','2'],0,'Les sept autres. Environ une fois sur deux, l’un d’eux tient une main du top 10 %.'),
+ q('p4','Personne n’a open, 60 BB. Où peux-tu open KJo ?',['UTG aussi','Au BTN, mais pas UTG','Nulle part'],1,'KJo se fold UTG et s’open à partir du HJ.',['Ks','Jh']),
+ q('p5','UTG, premier à parler, Q8o.',['Open','Limp','Fold'],2,'Q8o bat une main au hasard une fois sur deux, mais sept joueurs vont encore parler.',['Qs','8h']),
+ q('p6','Tu es in position. Quel est ton avantage concret ?',['Tu vois ce que font les autres avant de choisir','Tu touches plus souvent le flop','Tu paies moins de blinds'],0,'Les cartes sont les mêmes. C’est l’information qui change.'),
+ q('p7','Qui parle en premier preflop ?',['UTG','CO','SB'],0,'UTG, « under the gun » : juste à gauche de la BB. Les blinds parlent en dernier preflop, et en premier postflop.'),
+ q('p8','Comment s’appelle la position juste avant le BTN ?',['Hijack','Cutoff','UTG+1'],1,'Le cutoff, noté CO. Juste avant lui vient le hijack, noté HJ.'),
+ q('p9','Quel ordre est le bon preflop ?',['UTG, LJ, HJ, CO, BTN','HJ, UTG, CO, LJ, BTN','CO, HJ, LJ, UTG, BTN'],0,'En 8-max : UTG, UTG+1, LJ, HJ, CO, BTN, SB, BB.'),
+ q('w1','Un adversaire bet 500. Tu mets 500, pas plus. Tu as…',['Call','Raise','Check'],0,'Autant que lui : call. Plus que lui : raise.')]},
+{n:'Open range',k:'mains',goal:'Une range d’open pour chaque position, sans réciter.',w:[['Suited (s)','les deux cartes ont la même couleur : AKs'],['Offsuit (o)','deux couleurs différentes : AKo'],['Pocket pair','une paire dans ta main : 77'],['T','le 10 dans la notation : KTs = roi et dix suited'],['77+','77 et toutes les paires au-dessus'],['ATs+','ATs, AJs, AQs et AKs'],['Kicker','ta deuxième carte, qui départage'],['Dominated','vous partagez une carte et ton kicker est plus petit'],['Limp','entrer en callant seulement la BB']],sc:[
+ {s:'hi',p:['Quand personne n’a open, il y a deux choix : open ou fold. Tu ne limp presque jamais en premier. C’est déjà une force, garde-la.','Un open peut gagner le coup tout de suite. Un limp, presque jamais.']},
+ {toy:'mots'},
+ {s:'think',p:['« Suited » s’écrit s : KQs. « Offsuit » s’écrit o : KQo.','Dans la grille suivante, les pocket pairs sont sur la diagonale, les mains suited au-dessus, les offsuit en dessous.']},
+ {toy:'grid'},
+ {q:'m1'},
+ {s:'shock',hand:['Ks','4s'],p:['Pourquoi fold K4s ? Parce que si un K tombe, l’autre a souvent un K avec un meilleur kicker.','Contre KQ, K4s ne gagne que 31 fois sur 100 : elle est dominated. Être suited ne suffit pas à la sauver.']},
+ {q:'m2'}],
+ qs:[q('m1','UTG+1, 80 BB, personne n’a open.',['Open','Fold'],1,'A6o est dominated par tous les As avec un meilleur kicker, et six joueurs vont encore parler.',['As','6d']),
+ q('m2','UTG, 100 BB, premier à parler.',['Open','Fold'],1,'K4s est hors de ta range d’open UTG, et elle reste hors range à toutes les positions, BTN compris.',['Ks','4s']),
+ q('m3','BTN, 60 BB, tout le monde a fold.',['Open','Fold'],0,'Deux joueurs seulement derrière toi, et tu seras in position : J9o entre dans la range.',['Jc','9d']),
+ q('m4','UTG, 70 BB, premier à parler.',['Open','Fold'],0,'77 est dans la range d’open de toutes les positions.',['7c','7d']),
+ q('m5','CO, 50 BB, tout le monde a fold.',['Open','Fold'],0,'A9o s’open ici : il ne reste que trois joueurs.',['Ah','9c']),
+ q('m6','HJ, 33 BB, personne n’a open.',['Open','Fold'],1,'QTo n’entre dans la range qu’à partir du CO.',['Qd','Th']),
+ q('m7','Personne n’a open et ta main est dans ta range. Tu fais quoi ?',['Limp pour voir le flop','Open, toujours au même sizing','Open plus gros si ta main est très forte'],1,'Le sizing, c’est la taille du bet ou du raise. S’il change avec ta main, il montre ta force.'),
+ q('w2','Dans la notation, que veut dire AJo ?',['As et J de couleurs différentes','As et J de la même couleur','As et J, ou mieux'],0,'o = offsuit, s = suited, + = et tout ce qui est au-dessus.')]},
+{n:'Stack',k:'tapis',goal:'Ton nombre de BB choisit le jeu à ta place.',w:[['Stack','tous tes jetons (ton tapis)'],['BB','big blind, et l’unité pour compter ton stack'],['Short stack','un petit stack, environ 20 BB ou moins'],['Deep stack','un gros stack, 100 BB par exemple'],['All-in','tous tes jetons sont engagés'],['Shove (ou push, jam)','mettre all-in'],['Push or fold','all-in ou fold, rien entre les deux'],['Fold equity','ce que tu gagnes parce que l’autre peut fold']],sc:[
+ {s:'point',p:['Avant tes cartes, regarde ton stack. Divise tes jetons par la big blind : c’est ton nombre de BB.','30 000 jetons, c’est énorme avec une BB à 300, et minuscule avec une BB à 5 000.']},
+ {toy:'mots'},
+ {toy:'stack'},{q:'t1'},
+ {s:'shock',p:['Sous 12 BB, un petit open te coûte déjà trop pour fold ensuite. Il ne reste que deux choix : push or fold.','Tu aimes ce moment du tournoi ? Tant mieux, c’est l’un des plus simples à apprendre.']},
+ {s:'think',p:['Un shove gagne de deux façons : ils fold (c’est la fold equity), ou tu as la meilleure main au showdown. Caller un all-in ne gagne que de la seconde.','Donc ta range de call est plus serrée que ta range de shove.']},
+ {q:'t2'}],
+ qs:[q('t1','9 000 jetons, BB à 600. Combien de BB ?',['9','15','54'],1,'9 000 divisé par 600 = 15.'),
+ q('t2','CO, 10 BB, tout le monde a fold.',['Open à 2,25 BB','Shove','Fold'],1,'À 10 BB au CO, tous les As se shovent, et un petit open n’a plus de sens.',['As','4d']),
+ q('t3','UTG, 10 BB, premier à parler.',['Shove','Fold'],1,'Sept joueurs derrière toi : la range de shove ici est 55+, AT+, KJ+, QJs, JTs.',['Kh','Td']),
+ q('t4','Tu opens avec 30 BB. Quel sizing ?',['2,25 BB','4 BB','Shove'],0,'De 12 à 40 BB : 2,25 BB, quelle que soit ta main.'),
+ q('t5','Pourquoi faut-il une main plus forte pour caller un all-in que pour shove ?',['Celui qui shove a de la fold equity','Celui qui call met plus de jetons','Les blinds augmentent'],0,'Un shove gagne aussi quand tout le monde fold. Un call, non.'),
+ q('t6','Tu as 8 BB et tu ne reçois rien depuis longtemps. Quel est le danger ?',['Attendre que les blinds te mangent','Shove trop tôt','Changer de table'],0,'Sous 6 BB, tu n’as presque plus de fold equity. Mieux vaut shove un peu large avant.'),
+ q('w3','« Shove », c’est…',['Mettre all-in','Voler les antes','Fold preflop'],0,'On dit aussi push ou jam.')]},
+{n:'Pot odds',k:'cote',goal:'Un all-in devant toi : une division décide, pas le courage.',w:[['Pot odds','le prix du call : call / (pot + call)'],['Equity','tes chances de gagner le pot, en %'],['Range adverse','les mains avec lesquelles il joue comme ça'],['+EV, -EV','rapporte, ou coûte, en moyenne et à long terme'],['Showdown','le moment où on montre les cartes']],sc:[
+ {s:'shock',hand:['Ks','4s'],p:['17 h 08, ton tournoi du 30 novembre. Tu as open K4s, un joueur shove 83 BB de plus. Tu call, tu gagnes. Bonne décision ?']},
+ {toy:'mots'},
+ {s:'point',p:['Pour le savoir, on compare deux nombres : les pot odds et ton equity.','Les pot odds disent l’equity qu’il te faut : le call, divisé par le pot déjà là plus le call.']},
+ {toy:'odds'},{q:'c1'},
+ {s:'think',p:['Ton equity, ce sont tes chances de gagner contre sa range de shove.','Ce soir-là, il te fallait 48 % d’equity. S’il shove 30 % des mains, tu en as 38. Il t’en manquait 10. Le coup a payé, le call était -EV.']},
+ {s:'hi',p:['Et l’erreur a commencé plus tôt, quand tu as open K4s UTG. Une main hors range t’entraîne dans des spots très difficiles.']},
+ {q:'c2'}],
+ qs:[q('c1','Pot de 9 000, bet adverse compris. 6 000 à call. Quelle equity te faut-il ?',['33 %','40 %','60 %'],1,'6 000 / (9 000 + 6 000) = 40 %.'),
+ q('c2','Il te faut 48 % d’equity. Tu estimes la tienne à 38 %.',['Call','Fold'],1,'38 est plus petit que 48 : le call est -EV, même s’il gagne ce soir.'),
+ q('c3','Pot de 30 000, 10 000 à call. Quelle equity te faut-il ?',['25 %','33 %','50 %'],0,'10 000 / (30 000 + 10 000) = 25 %.'),
+ q('c4','Pot de 14 000, 12 000 à call. Il te faut environ ?',['30 %','46 %','86 %'],1,'12 000 / 26 000 = 46 %.'),
+ q('c5','Tu connais les pot odds. Que te manque-t-il pour décider ?',['Sa range de shove','Combien tu as gagné aujourd’hui','Si tu te sens en veine'],0,'Les pot odds disent l’equity qu’il te faut. Sa range dit l’equity que tu as.'),
+ q('c6','Tu as open, un joueur à 7 BB shove. Il te faut 31 %. Même contre le top 8 % des mains, tu as 36 % d’equity. (ta main du 30/11)',['Call','Fold'],0,'36 est plus grand que 31, et sa range est sûrement plus large que ça. Call +EV.',['3c','3d']),
+ q('w4','L’equity, c’est…',['Tes chances de gagner le pot','Le prix du call','La taille de ton stack'],0,'Le prix du call, ce sont les pot odds. On compare les deux.')]},
+{n:'Draws et outs',k:'tirages',goal:'Compter ton equity de tête, en deux secondes.',w:[['Draw','une main qui a besoin d’une carte pour devenir forte (tirage)'],['Out','une carte qui te fait gagner'],['Flush draw','il te manque une carte pour la flush (couleur) : 9 outs'],['Open-ended (OESD)','straight draw par les deux bouts (suite) : 8 outs'],['Gutshot','straight draw par le milieu : 4 outs'],['Backdoor','il te faut deux bonnes cartes de suite, turn et river'],['Set','brelan avec une pocket pair'],['Set mining','caller avec une petite paire pour toucher un set']],sc:[
+ {s:'hi',p:['Tu comprends les draws. Il te manque le calcul, et il tient en une multiplication.','Compte d’abord tes outs. Deux piques en main et deux au flop, c’est un flush draw : il reste 9 piques dans le paquet, donc 9 outs.']},
+ {toy:'mots'},
+ {s:'point',p:['Ensuite : fois 2 s’il reste une carte à venir, fois 4 s’il en reste deux.','9 outs : environ 18 % pour une carte, environ 36 % pour deux. Le calcul exact donne 19 et 35.']},
+ {toy:'outs'},{q:'o1'},
+ {s:'think',p:['Attention au fois 4 : il suppose que tu verras turn et river sans caller à nouveau. C’est vrai quand un des deux est all-in. Sinon, compte fois 2.']},
+ {s:'point',p:['Et le backdoor flush draw, trois piques au flop main comprise ? Seulement 4 fois sur 100. Trop peu pour caller un bet.']},
+ {q:'o2'}],
+ qs:[q('o1','Au flop, flush draw (9 outs). Un joueur est all-in, tu verras turn et river. Ton equity ?',['Environ 18 %','Environ 35 %','Environ 50 %'],1,'9 fois 4 = 36, l’exact est 35 %.'),
+ q('o2','Turn, flush draw. L’adversaire est all-in : pot de 15 000 bet compris, 5 000 à call.',['Call','Fold'],1,'Il te faut 5 000 / 20 000 = 25 %. Tu as 9 fois 2, environ 19 %.'),
+ q('o3','Même flush draw à la turn, adversaire all-in. Pot de 9 000, 1 500 à call.',['Call','Fold'],0,'Il te faut 14 %, tu as environ 19 %.'),
+ q('o4','Gutshot (4 outs) à la turn. Ton equity ?',['Environ 9 %','Environ 17 %','Environ 25 %'],0,'4 fois 2 = 8, l’exact est proche de 9 %.'),
+ q('o5','Tu as 65, le flop est 7-8-K : open-ended. Combien d’outs pour la straight ?',['4','8','9'],1,'Quatre 9 et quatre 4 : 8 outs.'),
+ q('o6','Tu as une pocket pair. Chances de toucher un set ou mieux au flop ?',['Environ 1 sur 3','Environ 1 sur 8','Environ 1 sur 20'],1,'12 %. D’où la règle : le set mining demande des stacks deep.'),
+ q('w5','Un gutshot, c’est…',['Un straight draw par le milieu, 4 outs','Un straight draw par les deux bouts, 8 outs','Un flush draw, 9 outs'],0,'Par les deux bouts, c’est un open-ended (OESD).')]},
+{n:'Face à l’action',k:'actions',goal:'Quelqu’un a déjà limp, open ou shove.',w:[['Limper','un joueur qui a limp'],['Iso-raise','raise par-dessus un limper, pour l’isoler'],['3-bet','re-raise par-dessus un open'],['Flat (ou cold call)','caller un open sans 3-bet'],['Min-raise','le plus petit raise possible'],['Heads-up','à deux dans le coup'],['Multiway','à trois ou plus dans le coup']],sc:[
+ {s:'hi',p:['Jusqu’ici, personne n’avait parlé. Dès que quelqu’un limp, open ou shove, ta range change.']},
+ {toy:'mots'},
+ {toy:'tree'},{q:'a1'},
+ {s:'shock',hand:['5s','3c'],p:['Le 30 novembre, en BB avec 53o : trois limpers, tu min-raise. Les trois call.','Un raise que tout le monde call ne sert à rien avec une main faible. En checkant, tu voyais le flop gratuitement.']},
+ {q:'a2'}],
+ qs:[q('a1','BB, trois limpers.',['Min-raise','Check','Shove'],1,'Un min-raise ne fait fold personne. Check, et vois le flop gratuitement.',['5s','3c']),
+ q('a2','Un joueur a open, tu es en SB, 60 BB.',['Call','3-bet','Fold'],2,'KJo est souvent dominated : contre AK elle gagne 25 fois sur 100.',['Ks','Jh']),
+ q('a3','UTG+1, 88 BB. Un limper devant toi. (ta main du 30/11)',['Overlimp','Iso-raise à environ 5,5 BB','Shove'],1,'4,5 BB plus 1 par limper. C’est exactement ce que tu as fait. (Overlimp : limp derrière un limper.)',['Ts','Tc']),
+ q('a4','Open devant toi, 60 BB.',['3-bet à environ 3 fois son open','Flat pour cacher ta main','Fold'],0,'Avec QQ, KK, AA et AK, tu 3-bet.',['Qs','Qd']),
+ q('a5','BTN, 20 BB. Un joueur a open.',['Call pour set mining','Fold'],1,'Le set n’arrive qu’une fois sur 8, et un stack de 20 BB ne paie pas assez quand il arrive.',['2c','2d']),
+ q('a6','BTN, 100 BB chacun. Un joueur a open petit.',['Call','Fold'],0,'Deep stack et in position : quand le set arrive, il peut gagner très gros.',['2c','2d']),
+ q('w6','Un 3-bet, c’est…',['Un re-raise par-dessus un open','Un bet de 3 BB','Un bet à la river'],0,'La BB compte comme le premier bet, l’open comme le deuxième, le re-raise est le troisième.')]},
+{n:'Postflop',k:'flop',goal:'Savoir pourquoi tu bet, ou check.',w:[['C-bet','continuation bet : bet au flop après avoir raise preflop'],['Value bet','bet pour être call par moins bien'],['Bluff','bet pour faire fold mieux'],['Top pair','paire avec la plus haute carte du flop'],['Top pair top kicker (TPTK)','top pair avec le meilleur kicker'],['Two pair','deux paires'],['Calling station','joueur qui call presque tout'],['Nit','joueur très serré'],['Whiff','rater complètement le flop']],sc:[
+ {s:'shock',hand:['As','Kd'],p:['AKo, superbe. Et pourtant : tire cent flops.']},
+ {toy:'mots'},
+ {toy:'flop'},
+ {s:'point',p:['Deux fois sur trois, tu whiff. Ton adversaire aussi, le plus souvent. C’est pour ça qu’un petit c-bet, 35 à 40 % du pot, gagne souvent quand tu as open et que vous êtes heads-up.']},
+ {q:'f1'},
+ {s:'think',p:['Avant chaque bet, termine cette phrase : « Je bet pour que… »','… une main moins bonne call : value. … une main meilleure fold : bluff. Tu ne trouves pas la fin ? Check.']},
+ {s:'hi',p:['Ton tracker t’aide à voir qui joue loose, c’est-à-dire large. Voici à quoi ça sert : contre une calling station, value bet tes bonnes mains, et ne bluff jamais.']},
+ {q:'f2'}],
+ qs:[q('f1','Tu as open, trois joueurs ont call, tu whiff le flop.',['C-bet 40 % du pot','Check, et fold si on bet'],1,'Multiway, quelqu’un a souvent touché. Le bluff se garde pour les pots heads-up.'),
+ q('f2','River, tu n’as rien. L’adversaire call tout depuis une heure.',['Gros bluff','Check'],1,'Un bluff gagne seulement si l’autre fold. Une calling station ne fold pas.'),
+ q('f3','Tu as top pair top kicker contre une calling station.',['Value bet','Check pour slowplay'],0,'Elle call avec moins bien : c’est exactement la value. (Slowplay : cacher une main forte en jouant passif.)'),
+ q('f4','Tu bluff la moitié du pot. Combien de fois sur 100 doit-il fold pour que ça rapporte ?',['Plus de 20','Plus de 33','Plus de 50'],1,'Bet / (pot + bet) = 0,5 / 1,5 = 33 %.'),
+ q('f5','100 BB, tu as top pair. Un nit te raise très fort.',['Shove','Ralentir, souvent fold'],1,'Une seule paire vaut rarement 100 BB contre un nit.'),
+ q('f6','Tu ne sais pas pourquoi tu bet.',['Petit bet pour voir','Check'],1,'Pas de raison, pas de bet.'),
+ q('w7','Un c-bet, c’est…',['Un bet au flop après avoir raise preflop','Un check suivi d’un raise','Un call à la river'],0,'C pour continuation : tu continues l’histoire de ton raise. Check puis raise, c’est un check-raise.')]},
+{n:'Final table',k:'boss',boss:true,goal:'Douze spots mélangés, plusieurs tirés de tes vraies mains. Dix bonnes réponses pour gagner.',sc:[],qs:[
+ q('b1','UTG, 101 BB, premier à parler. (ta main du 30/11)',['Open','Fold'],1,'Hors range, et c’est elle qui t’a amené à caller un shove de 83 BB.',['Ks','4s']),
+ q('b2','BB, trois limpers. (ta main du 30/11)',['Min-raise','Check'],1,'Check gratuit.',['5s','3c']),
+ q('b3','Tu as raise, puis un all-in et deux calls. Il te faut 22 % d’equity, tu as 28 % ou plus. (ta main du 30/11)',['Call','Fold'],0,'28 est plus grand que 22. Ta meilleure décision du tournoi.',['Ts','Tc']),
+ q('b4','UTG+1, 29 BB, personne n’a open. (ta main du 30/11)',['Open','Fold'],1,'À 30 BB ou moins, une petite pocket pair ne gagne pas assez en early position.',['3c','3d']),
+ q('b5','HJ, 50 BB, personne n’a open. (ta main du 30/11)',['Open','Fold'],1,'A8o n’entre dans la range qu’à partir du CO. Ton fold était bon.',['As','8h']),
+ q('b6','BTN, 143 BB, seules les blinds restent. (ta main du 30/11)',['Open','Fold'],0,'Q9o s’open au BTN.',['Qh','9d']),
+ q('b7','CO, 9 BB, tout le monde a fold.',['Open à 2,25 BB','Shove','Fold'],1,'Sous 12 BB, push or fold, et une pocket pair se shove ici.',['4h','4c']),
+ q('b8','Flop, open-ended (8 outs), un joueur all-in. Il te faut 40 %. Tu n’as que ce draw.',['Call','Fold'],1,'8 fois 4 = environ 32 %, moins que 40.'),
+ q('b9','BTN, 40 BB, tout le monde a fold.',['Open','Fold'],0,'T9o entre dans la range du BTN.',['Td','9c']),
+ q('b10','Open devant toi, tu es en SB, 50 BB.',['Call','Fold'],1,'ATo out of position : souvent dominated.',['Ah','Td']),
+ q('b11','River, tu as two pair, contre une calling station qui vient de check.',['Bet','Check'],0,'Value bet : elle call avec moins bien.'),
+ q('b12','Pot de 20 000, 10 000 à call, tu estimes ton equity à 30 %.',['Call','Fold'],1,'10 000 / 30 000 = 33 %. Il t’en manque un peu.'),
+ q('b13','UTG, 60 BB, premier à parler.',['Open','Fold'],0,'AQs : dans la range d’open de toutes les positions.',['Ad','Qd']),
+ q('b14','Tu as open, un joueur a call, il check le flop. Tu whiff.',['C-bet environ 35 à 40 % du pot','Bet le pot'],0,'Un petit c-bet suffit souvent : deux fois sur trois, l’autre a raté le flop aussi.')]}
+];
+const QALL={};L.forEach((l,i)=>l.qs.forEach(x=>{x.lv=i;QALL[x.id]=x}));
+/* ---------- Mémoire ---------- */
+const KEY='psf1',DAY=864e5;const TKEY='psf1key',SITE_VERSION='7d59841517c9';let S={lv:{},q:{}},conf={},sync='none';
+try{const x=JSON.parse(localStorage.getItem(KEY));if(x&&x.lv&&x.q)S=x}catch(e){}
+const num=x=>typeof x==='number'&&isFinite(x)?x:0;
+function merge(a,b){const o={lv:{},q:{}};for(const k of new Set([...Object.keys(a.lv||{}),...Object.keys(b.lv||{})])){const x=(a.lv||{})[k]||{},y=(b.lv||{})[k]||{},f=[num(x.first),num(y.first)].filter(Boolean);o.lv[k]={best:Math.max(num(x.best),num(y.best)),first:f.length?Math.min(...f):0,kept:!!(x.kept||y.kept)}}
+for(const k of new Set([...Object.keys(a.q||{}),...Object.keys(b.q||{})])){const x=(a.q||{})[k],y=(b.q||{})[k],m=!x?y:!y?x:num(x.ts)>=num(y.ts)?x:y;if(m&&QALL[k])o.q[k]={box:num(m.box),due:num(m.due),ts:num(m.ts)}}return o}
+const same=(a,b)=>{const c=o=>JSON.stringify(o,(k,v)=>v&&typeof v==='object'?Object.fromEntries(Object.entries(v).sort()):v);return c(a)===c(b)};
+function keep(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function save(){keep();SY.push()}
+const token=()=>{try{return localStorage.getItem(TKEY)||''}catch(e){return ''}};
+const SY=PokerSync.create({fetch:(u,i)=>fetch(u,i),merge,same,getToken:token,getState:()=>S,
+ setState:m=>{S=m;keep();if(view==='home')home()},onStatus:s=>{sync=s;foot()},
+ onConfirm:c=>{if(!same(c,conf)){conf=c;if(view==='home')home()}}});
+if(token())sync='pending';
+function answer(id,ok,rev){const old=S.q[id],x=old||{box:0},n=Date.now();x.box=ok?Math.min(4,(rev||!old)?num(x.box)+1:num(x.box)):0;x.due=n+(ok?[1,3,7,16,40][x.box]:1)*DAY;x.ts=n;S.q[id]=x;save()}
+const lv=k=>S.lv[k]||{best:0,first:0,kept:false};
+function stars(l){const s=lv(l.k);return[s.first>0,!!s.kept,conf[l.k]===true]}
+const total=()=>L.reduce((n,l)=>n+stars(l).filter(Boolean).length,0);
+const due=()=>Object.keys(S.q).filter(id=>QALL[id]&&S.q[id].due<=Date.now()&&num(S.q[id].box)<4);
+const ranks=['2','3','4','5','6','7','8','9','10','J','Q','K','A'],short=['2','3','4','5','6','7','8','9','10','J','Q','K','A'];
+/* ---------- Dessin ---------- */
+const $=(t,a,...c)=>{const e=document.createElement(t);for(const k in a||{}){if(k==='on')for(const ev in a.on)e.addEventListener(ev,a.on[ev]);else if(k==='html')e.innerHTML=a.html;else if(a[k]!==false&&a[k]!=null)e.setAttribute(k,a[k])}for(const x of c.flat())if(x!=null&&x!=='')e.append(typeof x==='string'?x.replace(/ ([:;?!%»])/g,' $1').replace(/« /g,'« '):x);return e};
+const app=document.getElementById('app');let view='home';
+/* ---------- Dessins du carnet ---------- */
+const K='#1b1b1b',RD='#D42A21',YL='#FFEB7A';
+const ar=(body,txt='',w=560,h=230,l='')=>`<svg viewBox="0 0 ${w} ${h}" ${l?`role="img" aria-label="${l}"`:'aria-hidden="true"'}><g filter="url(#w)" fill="none" stroke="${K}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">${body}</g>${txt}</svg>`;
+const tx=(x,y,s,z=30,f=K)=>`<text x="${x}" y="${y}" font-size="${z*.94}" fill="${f}" font-family="Gochi Hand,Comic Sans MS,Segoe Print,cursive" text-anchor="middle">${s}</text>`;
+const SM='q6 6 13 0',FL='h13',SD='q6-6 13 0',OH='q6 14 13 0q-6-12-13 0z';
+const man=(x,y,s,o={})=>`<g transform="translate(${x} ${y}) scale(${s})" stroke-width="${4/s}"><circle r="20" fill="${o.f||'#fff'}"/><path d="M0 20v34M0 54l-14 28M0 54l14 28M0 32l${o.l||'-22 14'}M0 32l${o.r||'22 14'}"/><g fill="${K}" stroke="none"><circle cx="-6" cy="-3" r="2.6"/><circle cx="7" cy="-3" r="2.6"/></g><path d="M-6 8${o.m||SM}"/></g>`;
+const dis=(x,y,s,o={})=>`<g transform="translate(${x} ${y}) scale(${s})" stroke-width="${4/s}"><path d="M-10 33v20M10 33v20M-33 6l${o.l||'-18 12'}M33 4l${o.r||'20-16'}"/><circle r="34" fill="#fff"/><circle r="27" stroke="${RD}" stroke-dasharray="8 7"/><g fill="${K}" stroke="none"><circle cx="-9" cy="-4" r="${o.e||4}"/><circle cx="10" cy="-4" r="${o.e||4}"/></g><path d="M-8 9${o.m||'q8 9 18 0'}"/></g>`;
+const DM={hi:{},think:{m:'h16',r:'16 14'},shock:{e:6,m:'q8 18 17 0q-8-14-17 0z',l:'-16-20',r:'16-22'},point:{r:'32 0'}};
+function bouton(m){return ar(dis(62,58,1.15,DM[m]||{}),'',124,124,'Le button')}
+const cd=(x,y,r,v,s,z=1)=>{const c='♥♦'.includes(s)?RD:K;return `<g transform="translate(${x} ${y}) rotate(${r}) scale(${z})"><rect x="-28" y="-40" width="56" height="80" rx="7" fill="#fff"/><g stroke="none" fill="${c}" text-anchor="middle"><text y="-6" font-size="32" font-family="Gochi Hand,Segoe Print,cursive">${v}</text><text y="28" font-size="32" font-family="serif">${s}︎</text></g></g>`};
+const back=(x,y,r)=>`<g transform="translate(${x} ${y}) rotate(${r})"><rect x="-28" y="-40" width="56" height="80" rx="7" fill="#fff"/><path d="M-18-28l36 56M18-28l-36 56M0-32v64M-20 0h40" stroke="${RD}" stroke-width="3"/></g>`;
+const pile=(x,y,n,c='#fff',w=26)=>Array.from({length:n},(_,j)=>`<ellipse cx="${x}" cy="${y-j*12}" rx="${w}" ry="${w*.36}" fill="${j===n-1?c:'#fff'}"/>`).join('');
+const bub=(x,y,w,h,tip)=>`<path d="M${x-w/2+16} ${y-h/2}h${w-32}q18 0 18 18v${h-36}q0 18-18 18h${-(w-32)}q-18 0-18-18v${-(h-36)}q0-18 18-18z" fill="#fff"/><path d="M${x+tip[0]-12} ${y+h/2-1}l${tip[1]} 26l${24-tip[1]} -26" fill="#fff"/>`;
+const door=(x,y)=>`<path d="M${x-42} ${y}v-108h84v108z" fill="#fff"/><circle cx="${x+28}" cy="${y-52}" r="4" fill="${K}"/>`;
+const arrow=(x1,y1,x2,y2,c=RD)=>{const a=Math.atan2(y2-y1,x2-x1),p=d=>`${x2-18*Math.cos(a+d)} ${y2-18*Math.sin(a+d)}`;return `<path d="M${x1} ${y1}L${x2} ${y2}M${p(.5)}L${x2} ${y2}L${p(-.5)}" stroke="${c}" stroke-width="5"/>`};
+const bal=(d)=>`<path d="M280 212V60M236 214h88M150 ${92-d}L410 ${92+d}M150 ${92-d}l-44 66h88zM410 ${92+d}l-44 66h88z"/><circle cx="280" cy="60" r="7" fill="${RD}"/>`;
+const ART={
+table:()=>ar(`<ellipse cx="262" cy="146" rx="186" ry="56" fill="#FFF6C2"/>`+man(110,74,.8)+man(214,48,.8,{m:FL})+man(322,48,.8)+dis(452,92,1),tx(150,160,'1',34)+tx(214,172,'2',34)+tx(322,172,'3',34)+tx(424,218,'je parle en dernier',28,RD)),
+duel:()=>ar(`<path d="M10 10h254v208H10zM292 10h258v208H292z" fill="#fff"/><rect x="292" y="10" width="258" height="208" fill="#FFF6C2"/>`+cd(60,140,-8,'Q','♠')+cd(102,144,8,'8','♥')+man(204,116,.9,{m:SD})+[0,1,2,3].map(k=>man(368+k*48,88,.5,{l:'-20-14',r:'20-14'})).join('')+[0,1,2].map(k=>man(392+k*48,160,.5,{l:'-20-14',r:'20-14'})).join('')+dis(332,164,.6,{m:'q8-9 18 0'}),tx(137,50,'contre 1 : 53 %',30)+tx(421,50,'contre 7 : 12 %',30,RD)),
+same:()=>ar(man(96,82,1)+dis(464,104,1.1)+pile(190,176,6,YL)+pile(370,176,6,YL)+`<path d="M256 118h48M256 138h48" stroke="${RD}" stroke-width="7"/>`,tx(190,222,'28 %',32)+tx(370,222,'28 %',32)+tx(176,34,'UTG, UTG+1, LJ',26)+tx(388,34,'BTN',28)+tx(280,94,'?',52,RD)),
+raise:()=>ar(man(84,92,1.1,{r:'30 2'})+pile(166,168,6,YL)+arrow(206,140,290,140)+man(368,90,.8,{m:OH,l:'-20-18',r:'22-16'})+man(438,80,.8,{m:OH,l:'-20-18',r:'22-16'})+man(506,92,.8,{m:OH,l:'-20-18',r:'22-16'}),tx(176,56,'open',36,RD)+tx(438,206,'fold, fold, fold',30)),
+suits:()=>ar(cd(96,108,-7,'K','♠',1.25)+cd(172,110,7,'Q','♠',1.25)+cd(384,108,-7,'K','♠',1.25)+cd(460,110,7,'Q','♦',1.25),tx(134,210,'suited : KQs',34,RD)+tx(422,210,'offsuit : KQo',34)),
+domine:()=>ar(man(116,84,1.35,{l:'-22-12',r:'22-12'})+cd(214,104,-7,'K','♥')+cd(262,108,7,'Q','♦')+man(486,124,.8,{m:SD})+cd(360,128,-7,'K','♠',.85)+cd(400,130,7,'4','♠',.85),tx(222,212,'KQ',32,RD)+tx(396,212,'dominated : 31 %',24)),
+scale:()=>ar(pile(130,170,8,YL)+`<circle cx="214" cy="164" r="11" fill="#fff"/>`+`<path d="M280 24v186" stroke-dasharray="8 12"/>`+pile(372,170,8,YL)+`<circle cx="470" cy="130" r="54" fill="#fff"/>`,tx(140,46,'BB = 300',28)+tx(160,214,'énorme',34)+tx(420,46,'BB = 5 000',28)+tx(420,214,'minuscule',34,RD)),
+doors:()=>ar(door(120,196)+door(440,196)+man(280,96,1.1,{m:FL,l:'-26 2',r:'26 2'})+`<path d="M40 196h480"/>`,tx(110,66,'PUSH',36,RD)+tx(450,66,'FOLD',36)+tx(280,46,'sous 12 BB',28)),
+ways:()=>ar(`<path d="M280 20v196" stroke-dasharray="8 12"/>`+man(66,92,.95,{r:'28-10'})+man(346,92,.95,{m:FL})+`<path d="M108 108l8 10 16-22M108 152l8 10 16-22M400 130l8 10 16-22" stroke="${RD}" stroke-width="6"/>`,tx(140,52,'shove',36)+tx(206,118,'ils fold',22)+tx(206,162,'ma main gagne',20)+tx(420,52,'call',36)+tx(494,140,'ma main gagne',20)),
+allin:()=>ar(pile(96,190,12,YL,30)+pile(156,190,9,YL,30)+pile(40,190,7,YL,24)+arrow(204,130,290,130)+man(452,88,1.2,{m:OH,l:'-24-12',r:'24-12'})+cd(340,132,-8,'K','♠')+cd(384,136,8,'4','♠'),tx(282,60,'83 BB !',46,RD)),
+balance:()=>ar(bal(0),tx(150,192,'pot odds',28)+tx(410,192,'equity',28)+tx(280,40,'deux nombres',32,RD)),
+tilt:()=>ar(bal(-24),tx(150,174,'48',38,RD)+tx(410,126,'38',38)+tx(150,212,'pot odds',26)+tx(410,188,'equity',26)),
+slope:()=>ar(`<path d="M30 60h110q60 0 110 60t130 70h150"/>`+man(82,-2+20,.5)+dis(250,86,.7,{m:'q8 14 17 0q-8-12-17 0z',l:'-16-20',r:'16-22'})+`<path d="M470 186l-14-22h28zM516 186l-14-22h28z" fill="${RD}" stroke="${RD}"/>`,tx(88,100,'open K4s',28)+tx(462,124,'83 BB à call',27,RD)),
+outs:()=>ar([['A'],['9'],['K'],['5']].map((v,k)=>cd(64+k*64,112,(k%2?5:-5),v[0],'♠')).join('')+Array.from({length:9},(_,k)=>cd(360+k*18,112,-12+k*3,'','♠',.9)).join(''),tx(160,206,'4 piques vus',30)+tx(440,206,'9 outs',36,RD)),
+x24:()=>ar(back(120,112,-4)+`<path d="M280 24v186" stroke-dasharray="8 12"/>`+back(390,112,-6)+back(452,112,6),tx(206,128,'× 2',56,RD)+tx(140,206,'une carte à venir',24)+tx(518,128,'× 4',50,RD)+tx(420,206,'deux cartes à venir',24)),
+lock:()=>ar(man(84,90,1,{l:'-24-14',r:'24-14'})+pile(168,176,8,YL)+back(370,112,-6)+back(436,112,6)+`<path d="M216 120h78" stroke="${RD}" stroke-width="5" stroke-dasharray="2 14"/>`,tx(150,54,'all-in',36,RD)+tx(388,212,'turn et river garanties',26)),
+moon:()=>ar(man(96,116,1.05,{r:'26-28'})+`<path d="M424 40a56 56 0 1 0 46 92a66 66 0 0 1-46-92z" fill="#FFEB7A"/><path d="M250 50v14M243 57h14M330 130v14M323 137h14M510 50v14M503 57h14"/>`,tx(270,120,'4 %',58,RD)+tx(340,212,'backdoor flush draw',28)),
+mega:()=>ar(man(86,128,.85)+bub(96,56,130,52,[0,8])+man(270,128,.85,{r:'24-18'})+bub(282,56,170,52,[-20,8])+dis(462,146,1,{m:'h16',r:'16 14'}),tx(96,66,'limp',28)+tx(282,66,'raise',30,RD)+tx(462,78,'hmm…',32)),
+pay3:()=>ar(man(84,110,1,{m:SM,r:'28-4'})+pile(150,180,2,YL)+[0,1,2].map(k=>man(290+k*100,124,.85,{r:'20-20'})).join(''),tx(110,56,'min-raise',28,RD)+tx(290,88,'call',28)+tx(390,74,'call',28)+tx(490,88,'call',28)+tx(392,224,'multiway avec 53o',26)),
+ak:()=>ar(man(420,92,1.2,{l:'-24-16',r:'24-16'})+cd(160,112,-8,'A','♠',1.5)+cd(250,116,8,'K','♦',1.5),tx(206,212,'AKo',34,RD)),
+miss:()=>ar(man(130,110,1.1,{m:SD,l:'-24-12',r:'24-12'})+man(430,110,1.1,{m:SD,l:'-24-12',r:'24-12'})+back(252,112,-8)+back(308,112,8)+`<path d="M226 64l110 100M336 64L226 164" stroke="${RD}" stroke-width="6"/>`,tx(130,62,'whiff',32)+tx(430,62,'whiff aussi',32)),
+phrase:()=>ar(dis(84,140,1.15)+`<path d="M170 44h350q14 0 14 14v92q0 14-14 14H210l-50 18 16-30q-20-4-20-16V58q0-14 14-14z" fill="#fff"/>`,tx(346,96,'Je bet pour que…',40,RD)+tx(346,140,'value ? bluff ? rien ?',30)),
+caller:()=>ar(man(110,116,1.15,{r:'28-18',l:'-28-18'})+pile(190,186,4,YL)+bub(310,62,240,60,[-80,-14])+dis(470,140,1,{m:'q8 9 18 0'}),tx(310,72,'call, call, call…',28)+tx(318,222,'value bet, jamais bluff',26,RD))
+};
+const SCENES=[['table','duel','same'],['raise','suits','domine'],['scale','doors','ways'],['allin','balance','tilt','slope'],['outs','x24','lock','moon'],['mega','pay3'],['ak','miss','phrase','caller'],[]];
+L.forEach((l,i)=>{let n=0;l.sc.forEach(s=>{if(s.p)s.d=SCENES[i][n++]})});
+function card(c){const v={T:'10'}[c[0]]||c[0],s={s:'♠',h:'♥',d:'♦',c:'♣'}[c[1]],n={s:'pique',h:'cœur',d:'carreau',c:'trèfle'}[c[1]];return $('span',{class:'pcard'+('hd'.includes(c[1])?' r':''),role:'img','aria-label':v+' de '+n,html:'<span>'+v+'<b>'+s+'︎</b></span>'})}
+const hand=h=>$('div',{class:'hand'},h.map(card));
+const SAYS={ok:'Synchronisé',none:'Pas encore synchronisé sur cet appareil',pending:'Synchronisation en cours',offline:'Hors ligne : enregistré sur cet appareil',error:'Hors ligne : enregistré sur cet appareil',denied:'Clé refusée'};
+function foot(){const f=document.getElementById('foot');if(f)f.textContent=(SAYS[sync]||SAYS.none)+' · version '+(SITE_VERSION[0]==='_'?'dev':SITE_VERSION)}
+function show(...c){app.replaceChildren(...c.flat().filter(x=>x));window.scrollTo(0,0);foot()}
+/* ---------- Accueil ---------- */
+const face=(i,st,cur)=>cur?ar(dis(50,52,1),'',100,112):ar(man(50,28,.95,{m:st[0]?SM:[FL,SM,SD][i%3],f:st[2]?YL:'#fff',l:st[0]?'-22-16':'-22 14',r:st[0]?'22-16':'22 14'}),'',100,112);
+function home(){view='home';const t=total(),r=Math.min(12,Math.floor(t/2)),cur=L.findIndex(l=>!lv(l.k).first),d=due(),left=2-t%2;
+ const seats=L.map((l,i)=>{const a=(-90+i*45)*Math.PI/180,st=stars(l),b=$('button',{class:'seat'+(i===cur?' cur':lv(l.k).first?' done':''),style:`left:${50+39*Math.cos(a)}%;top:${50+39*Math.sin(a)}%`,'aria-label':`${l.n}, ${st.filter(Boolean).length} étoiles sur 3`,on:{click:()=>intro(i)}});b.append($('div',{html:face(i,st,i===cur)}),$('span',{class:'nm'},(i+1)+'. '+l.n),$('span',{class:'stars','aria-hidden':'true',html:st.map(x=>x?'<i>★</i>':'☆').join('')}));return b});
+ const goI=cur<0?7:cur;
+ show($('div',{class:'top'},$('div',{},$('h1',{html:'Poker <u>sans feeling</u>'}),$('p',{class:'soft'},'Huit étapes, huit idées. Fais le tour de la table.')),
+  $('div',{class:'rank'},$('span',{class:'pcard'},short[r]),$('div',{},$('p',{class:'soft small'},'Ton niveau'),$('h3',{},ranks[r]),$('p',{class:'soft small'},t>=24?'Niveau maximum':left+(left>1?' étoiles':' étoile')+' avant '+ranks[r+1])))),
+  $('div',{class:'table'},$('div',{html:'<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" style="position:absolute;inset:0;width:100%;height:100%"><ellipse cx="50" cy="50" rx="26" ry="23" fill="#FFF6C2" stroke="#1b1b1b" stroke-width="3.5" vector-effect="non-scaling-stroke"/><ellipse cx="50" cy="50" rx="23.5" ry="20.8" fill="none" stroke="#1b1b1b" stroke-width="2" stroke-dasharray="7 9" vector-effect="non-scaling-stroke"/></svg>'}),$('div',{class:'felt'},$('div',{},$('h3',{},cur<0?'Tour de table fini':'Étape '+(cur+1)),$('p',{},cur<0?'Garde tes étoiles.':L[cur].n))),seats),
+  $('div',{class:'row'},$('button',{class:'btn',on:{click:()=>intro(goI)}},cur<0?'Rejouer la final table':'Aller à l’étape '+(cur+1)),$('button',{class:'btn alt',disabled:d.length?null:'',on:{click:review}},d.length?'Rappel du jour : '+Math.min(8,d.length)+(d.length>1?' questions':' question'):'Pas de rappel aujourd’hui'),$('button',{class:'btn alt',on:{click:lexique}},'Lexique'),$('button',{class:'btn alt',on:{click:reglages}},'Synchroniser mes appareils')),
+  $('div',{class:'panel'},$('h3',{},'Comment on gagne des étoiles'),$('p',{},'★ Tu comprends : mini-test réussi.'),$('p',{},'★★ Tu retiens : mini-test réussi à nouveau, au moins deux jours après.'),$('p',{},'★★★ Tu le joues : Claude relit tes vraies mains et n’y voit plus l’erreur de cette étape.'),$('p',{class:'soft'},'Deux étoiles font monter ta carte, du 2 à l’A. L’argent et le nombre de parties ne comptent pas.')),
+  $('div',{class:'note small'},$('p',{},'À lire hors jeu, Winamax fermé : pas d’aide pendant une partie. Les ranges sont un point de départ choisi par Claude à partir de tes livres, plutôt serré (tight). Elles s’affineront avec tes relectures.'),$('p',{id:'foot',class:'soft'})))}
+function reglages(){view='sync';const msg=$('p',{role:'status'}),inp=$('input',{type:'password',autocomplete:'off',spellcheck:'false','aria-label':'Clé GitHub'}),
+ out=$('textarea',{readonly:'',rows:'4',hidden:'',style:'width:100%','aria-label':'Ton code de secours'}),cp=$('button',{class:'btn alt',hidden:'',on:{click:copy}},'Copier'),
+ inn=$('textarea',{rows:'4',style:'width:100%','aria-label':'Coller un code'}),msg2=$('p',{role:'status'});
+ const MSG={ok:'Ça marche : ta progression est synchronisée.',denied:'Clé refusée. Vérifie qu’elle donne accès au dépôt poker-progression, avec Contents en lecture et écriture.',offline:'Pas de connexion pour l’instant. Ta progression reste sur cet appareil.',error:'GitHub n’a pas répondu comme prévu. Réessaie dans un moment.',none:'Colle d’abord ta clé.'};
+ function copy(){try{navigator.clipboard.writeText(out.value).then(()=>{msg2.textContent='Code copié.'},fallback)}catch(e){fallback()}}
+ function fallback(){out.select();let ok=false;try{ok=document.execCommand('copy')}catch(e){}msg2.textContent=ok?'Code copié.':'Le code est sélectionné : copie-le à la main.'}
+ show($('div',{class:'row'},$('button',{class:'btn alt',on:{click:home}},'Retour à la table')),$('h2',{},'Synchroniser mes appareils'),
+ $('div',{class:'panel'},$('p',{},'Ta progression reste sur cet appareil. Pour la retrouver sur un autre, elle peut être copiée dans un espace privé de GitHub. Il faut coller une clé, une seule fois par appareil.'),
+  $('p',{},$('a',{href:'https://github.com/settings/personal-access-tokens/new?name=Poker%20sans%20feeling&description=Progression%20de%20la%20page%20poker&expires_in=none&contents=write',target:'_blank',rel:'noopener'},'Créer la clé sur GitHub')),
+  $('p',{class:'soft'},'Sur la page GitHub, choisis « Only select repositories » puis poker-progression, et valide. Copie la clé qui s’affiche.'),
+  $('label',{},'Ta clé',inp),
+  $('div',{class:'row'},$('button',{class:'btn',on:{click:async()=>{const k=inp.value.trim();if(!k){msg.textContent=MSG.none;return}try{localStorage.setItem(TKEY,k)}catch(e){msg.textContent='Ce navigateur refuse de garder la clé.';return}inp.value='';msg.textContent='Test en cours…';sync='pending';foot();msg.textContent=MSG[await SY.start()]||MSG.error}}},'Enregistrer et tester'),
+   $('button',{class:'btn alt',on:{click:()=>{try{localStorage.removeItem(TKEY)}catch(e){}sync='none';foot();msg.textContent='Clé oubliée sur cet appareil.'}}},'Oublier la clé sur cet appareil')),msg),
+ $('div',{class:'panel t2'},$('h3',{},'Code de secours'),$('p',{},'Un code à copier pour passer ta progression d’un appareil à l’autre, sans clé.'),
+  $('div',{class:'row'},$('button',{class:'btn',on:{click:()=>{out.value=PokerSync.encode(S);out.hidden=false;cp.hidden=false;out.select()}}},'Afficher mon code'),cp),out,
+  $('label',{},'Coller un code',inn),
+  $('div',{class:'row'},$('button',{class:'btn',on:{click:()=>{const d=PokerSync.decode(inn.value);if(!d){msg2.textContent='Ce code n’est pas valide. Copie-le en entier, depuis PSF1: jusqu’à la fin.';return}S=merge(S,d);keep();inn.value='';msg2.textContent='Code importé : ta progression est fusionnée.';SY.push()}}},'Importer')),msg2))}
+const mots=w=>$('dl',{class:'lex'},w.flatMap(([a,b])=>[$('dt',{},a),$('dd',{},b)]));
+function lexique(){view='lex';show($('div',{class:'row'},$('button',{class:'btn alt',on:{click:home}},'Retour à la table')),$('h2',{},'Lexique'),$('div',{class:'panel'},$('h3',{},'Les positions'),mots(PLACES.map(x=>[x[0],x[1]]))),L.filter(l=>l.w).map((l,i)=>$('div',{class:'panel'+(i%2?'':' t2')},$('h3',{},l.n),mots(l.w))))}
+function intro(i){view='intro';const l=L[i],s=lv(l.k),st=stars(l),wait=s.first&&!s.kept?s.first+2*DAY-Date.now():0;
+ show($('div',{class:'row'},$('button',{class:'btn alt',on:{click:home}},'Retour à la table')),
+ $('div',{class:'panel t2'},$('p',{class:'small'},'Étape '+(i+1)),$('h2',{},l.n),$('p',{},l.goal),$('div',{},$('p',{},(st[0]?'★':'☆')+' Tu comprends'),$('p',{},(st[1]?'★':'☆')+' Tu retiens'+(wait>0?' (possible dans '+Math.ceil(wait/36e5)+' h)':'')),$('p',{},(st[2]?'★':'☆')+' Tu le joues')),
+ $('div',{class:'row'},l.boss?null:$('button',{class:'btn',on:{click:()=>lesson(i)}},s.first?'Relire la planche':'Lire la planche'),$('button',{class:'btn'+(l.boss?'':' alt'),on:{click:()=>test(i)}},l.boss?'Commencer':'Passer le mini-test'))))}
+/* ---------- Planche ---------- */
+const calm=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
+function lesson(i){view='lesson';const l=L[i];let k=0;const box=$('div',{class:'stack'}),bar=$('div',{style:'width:0%'}),next=$('button',{class:'btn',on:{click:step}},'Suite');
+ function step(){if(k>=l.sc.length){test(i);return}const s=l.sc[k++];let el;bar.style.width=100*k/l.sc.length+'%';
+  if(s.q){next.disabled=true;el=qbox(QALL[s.q],ok=>{next.disabled=false;answer(s.q,ok)})}
+  else if(s.toy){el=$('div',{class:'panel t1'});TOY[s.toy](el,l)}
+  else el=$('div',{class:'panel case'+(k%2===0?' t2':'')},$('div',{class:'art',html:ART[s.d]()}),$('div',{class:'cap'},s.p.map(x=>$('p',{},x)),s.hand?hand(s.hand):null));
+  el.classList.add('in');box.append(el);next.textContent=k>=l.sc.length?'Passer le mini-test':'Suite';if(k>1)el.scrollIntoView({block:'start',behavior:calm()?'auto':'smooth'})}
+ show($('div',{class:'row'},$('button',{class:'btn alt',on:{click:home}},'Retour à la table'),$('h2',{},l.n)),$('div',{class:'bar'},bar),box,$('div',{class:'row'},next));step()}
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+function qbox(x,cb){const el=$('div',{class:'panel'},$('h3',{},x.t),x.hand?hand(x.hand):null),ops=$('div',{class:'opts'});el.append(ops);
+ let order=x.opts.map((o,j)=>j);if(order.length>2)order=shuffle(order);
+ order.forEach(j=>ops.append($('button',{class:'opt','data-i':j,on:{click:ev=>{const ok=j===x.a;[...ops.children].forEach(b=>{b.disabled=true;if(+b.dataset.i===x.a)b.classList.add('good')});if(!ok)ev.currentTarget.classList.add('bad');el.append($('div',{class:'why',role:'status'},$('h3',{},ok?'Juste':'Pas cette fois'),$('p',{},x.why)));cb(ok)}}},x.opts[j])));return el}
+function run(list,title,rev,end){view='test';let k=0,good=0;const bad=[];
+ (function one(){if(k>=list.length){end(good,bad);return}const x=list[k++],next=$('button',{class:'btn',disabled:'',on:{click:one}},k===list.length?'Voir le résultat':'Suivante'),b=$('div',{style:`width:${100*(k-1)/list.length}%`});
+ show($('div',{class:'row'},$('button',{class:'btn alt',on:{click:home}},'Quitter'),$('h2',{},title),$('p',{class:'soft'},k+' sur '+list.length)),$('div',{class:'bar'},b),qbox(x,ok=>{answer(x.id,ok,rev);ok?good++:bad.push(x);next.disabled=false;b.style.width=100*k/list.length+'%'}),$('div',{class:'row'},next))})()}
+function test(i){const l=L[i],n=l.boss?12:5,need=l.boss?10:4;run(shuffle(l.qs).slice(0,n),l.boss?'Final table':'Mini-test',false,(g,bad)=>{view='end';const s={...lv(l.k)},ok=g>=need,now=Date.now();let msg;
+ if(ok){if(!s.first){s.first=now;msg='Première étoile : tu comprends. Repasse ce mini-test dans deux jours pour la deuxième.'}else if(!s.kept&&now-s.first>=2*DAY){s.kept=true;msg='Deuxième étoile : tu retiens.'}else msg=s.kept?'Toujours solide.':'Encore juste. La deuxième étoile attend que deux jours passent.'}else msg='Il fallait '+need+' bonnes réponses. '+(l.boss?'Relis les explications puis retente.':'Relis la planche puis retente : c’est comme ça que ça rentre.');
+ s.best=Math.max(s.best,g/n);S.lv[l.k]=s;save();
+ show($('div',{class:'panel t2'},$('div',{class:'say'},$('div',{html:bouton(ok?'hi':'think')}),$('div',{},$('p',{class:'big'},g+' / '+n),$('p',{},msg)))),
+ bad.length?$('div',{class:'panel'},$('h3',{},'Elles reviendront demain'),bad.map(x=>$('div',{},$('p',{},x.t),$('p',{class:'soft'},x.why)))):'',
+ $('div',{class:'row'},$('button',{class:'btn',on:{click:ok?home:()=>l.boss?test(i):lesson(i)}},ok?'Retour à la table':l.boss?'Retenter':'Relire la planche'),ok?null:$('button',{class:'btn alt',on:{click:home}},'Plus tard')))})}
+function review(){const ids=due().sort((a,b)=>S.q[a].due-S.q[b].due).slice(0,8);if(!ids.length)return home();run(shuffle(ids.map(x=>QALL[x])),'Rappel du jour',true,(g,bad)=>{view='end';show($('div',{class:'panel t2'},$('div',{class:'say'},$('div',{html:bouton('hi')}),$('div',{},$('p',{class:'big'},g+' / '+ids.length),$('p',{},bad.length?'Les questions ratées reviennent demain.':'Tout est juste : elles reviendront plus tard.')))),$('div',{class:'row'},$('button',{class:'btn',on:{click:home}},'Retour à la table')))})}
+/* ---------- Jouets ---------- */
+const fmt=x=>Math.round(x).toLocaleString('fr-FR');
+const name=n=>n+(n.length===2?' (pocket pair)':n[2]==='s'?' (suited)':' (offsuit)');
+function chooser(names,set){const bs=names.map((n,i)=>$('button',{class:'chip','aria-pressed':'false',on:{click:()=>go(i)}},n));function go(i){bs.forEach((b,j)=>b.setAttribute('aria-pressed',String(j===i)));set(i)}return{el:$('div',{class:'chips'},bs),go}}
+function slider(id,min,max,step,value,up){const t=$('span'),r=$('input',{id,type:'range',min,max,step,value,on:{input:()=>up()}});return{t,r,el:$('label',{for:id},t,r)}}
+const PLACES=[['BTN','Button (bouton)','Le dealer. Postflop, tu es toujours in position : la meilleure place.'],['SB','Small blind (petite blinde)','Juste à gauche du BTN. Postflop, tu parles en premier, out of position : la place la plus difficile.'],['BB','Big blind (grosse blinde)','Tu paies sans avoir choisi. Preflop, tu parles en dernier.'],['UTG','Under the gun','« Sous la menace du pistolet ». Tu parles en premier preflop, sept joueurs encore derrière toi.'],['UTG+1','Under the gun + 1','Juste après UTG. Six joueurs derrière toi.'],['LJ','Lojack','Trois places avant le BTN. Cinq joueurs derrière toi. UTG, UTG+1 et LJ forment l’early position.'],['HJ','Hijack','Deux places avant le BTN. Quatre joueurs derrière toi : ta range d’open commence à s’élargir.'],['CO','Cutoff','Juste avant le BTN, la deuxième meilleure place. Trois joueurs derrière toi.']];
+const TOY={
+mots(el,l){el.append($('h3',{},'Les mots de cette étape'),mots(l.w))},
+noms(el){const h=$('h3',{}),tx=$('p',{}),tb=$('div',{class:'table noms'},$('div',{html:'<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" style="position:absolute;inset:0;width:100%;height:100%"><ellipse cx="50" cy="50" rx="26" ry="23" fill="#fff" stroke="#1b1b1b" stroke-width="3.5" vector-effect="non-scaling-stroke"/></svg>'})),bs=PLACES.map((s,i)=>{const a=(90+i*45)*Math.PI/180,b=$('button',{class:'seat',type:'button','aria-label':s[0]+', '+s[1],style:`left:${50+39*Math.cos(a)}%;top:${50+39*Math.sin(a)}%`,on:{click:()=>go(i)}},$('div',{html:i?ar(man(50,28,.95,{m:SM}),'',100,112):ar(dis(50,52,1),'',100,112)}),$('span',{class:'nm'},s[0]));tb.append(b);return b});
+ function go(i){bs.forEach((b,j)=>{b.classList.toggle('cur',j===i);b.setAttribute('aria-pressed',String(j===i))});h.textContent=PLACES[i][0]+' : '+PLACES[i][1];tx.textContent=PLACES[i][2]}
+ el.append($('h3',{},'Les positions'),$('p',{},'Touche chaque joueur. On parle dans le sens des aiguilles d’une montre.'),tb,$('div',{class:'note',role:'status'},h,tx),$('p',{class:'soft small'},'À moins de huit joueurs, UTG reste le premier à parler ; ce sont UTG+1, puis LJ, qui disparaissent.'));go(3)},
+seats(el){const big=$('p',{class:'big'}),tx=$('p',{}),bar=$('div',{}),c=chooser(SEATS.map(s=>s[0]),i=>{const[n,k,R]=SEATS[i],w=Math.round(100*(1-Math.pow(.9,k)));big.textContent=w+' %';tx.textContent=`${n} : ${k} joueur${k>1?'s':''} derrière toi. Chance qu’au moins un tienne une main du top 10 % : environ ${w} %. Ta range d’open : ${pct(R)} % des mains.`;bar.style.width=w+'%'});
+ el.append($('h3',{},'Change de position et regarde le danger'),c.el,big,$('div',{class:'bar'},bar),tx);c.go(0)},
+grid(el){const g=$('div',{class:'grid'}),cells={},tx=$('p',{}),info=$('p',{},'Touche une case pour lire la main. T veut dire 10.');let R;
+ for(let i=0;i<13;i++)for(let j=0;j<13;j++){const n=i===j?RK[i]+RK[i]:i<j?RK[i]+RK[j]+'s':RK[j]+RK[i]+'o',b=$('button',{type:'button','aria-label':name(n),on:{click:()=>{Object.values(cells).forEach(x=>x.classList.remove('sel'));b.classList.add('sel');info.textContent=name(n)+' : '+(R.has(n)?'open.':'fold.')}}},n);cells[n]=b;g.append(b)}
+ const c=chooser(SEATS.map(s=>s[0]),i=>{R=SEATS[i][2];for(const n in cells)cells[n].classList.toggle('on',R.has(n));tx.textContent=`${SEATS[i][0]} : open ${pct(R)} % des mains quand personne n’a parlé, avec 15 BB ou plus.`});
+ el.append($('h3',{},'Ta range d’open, en jaune'),c.el,g,tx,info,$('p',{class:'soft small'},'À 30 BB ou moins, fold les petites pocket pairs en early position. Ne récite pas : regarde la forme.'));c.go(0)},
+stack(el){const big=$('p',{class:'big'}),tx=$('p',{}),a=slider('sj',2000,60000,1000,30000,up),b=slider('sb',200,5000,100,1000,up);
+ function up(){const j=+a.r.value,g=+b.r.value,n=j/g,z=n<12?0:n<40?2.25:n<70?2.5:n<125?2.75:3;a.t.textContent='Ton stack : '+fmt(j);b.t.textContent='Big blind : '+fmt(g);big.textContent=n.toLocaleString('fr-FR',{maximumFractionDigits:1})+' BB';tx.textContent=z?'Open à '+z.toLocaleString('fr-FR')+' BB, soit '+fmt(z*g)+' jetons.':'Push or fold. Rien entre les deux.'}
+ el.append($('h3',{},'Fais monter les blinds'),a.el,b.el,big,tx);up()},
+odds(el){const big=$('p',{class:'big'}),tx=$('p',{}),d1=$('div',{class:'a'},'pot'),d2=$('div',{class:'b'},'toi'),a=slider('op',1000,40000,500,18000,up),b=slider('oc',500,30000,500,16500,up);
+ function up(){const P=+a.r.value,c=+b.r.value,n=100*c/(P+c);a.t.textContent='Pot déjà là, son bet compris : '+fmt(P);b.t.textContent='Ton call : '+fmt(c);big.textContent=Math.round(n)+' %';d1.style.width=(100-n)+'%';d2.style.width=n+'%';tx.textContent=`${fmt(c)} / (${fmt(P)} + ${fmt(c)}). Si ton equity dépasse ce chiffre, le call est +EV.`}
+ el.append($('h3',{},'Tes pot odds'),a.el,b.el,$('div',{class:'split'},d1,d2),big,tx,$('p',{class:'soft'},'À retenir : call = pot, il te faut 50 % ; moitié du pot, 33 % ; tiers du pot, 25 %.'));up()},
+outs(el){const big=$('p',{class:'big'}),tx=$('p',{}),r=slider('ou',1,15,1,9,up),pre=[['Flush draw',9],['Open-ended',8],['Gutshot',4],['3 outs',3]];
+ function up(){const o=+r.r.value,one=100*o/47,two=100*(1-(47-o)*(46-o)/(47*46));r.t.textContent=o+(o>1?' outs':' out');big.textContent=Math.round(one)+' % puis '+Math.round(two)+' %';tx.textContent=`Une carte à venir : ${o} × 2 = ${o*2}, l’exact est ${Math.round(one)} %. Deux cartes à venir : ${o} × 4 = ${o*4}, l’exact est ${Math.round(two)} %.`}
+ el.append($('h3',{},'Compte tes outs, puis multiplie'),$('div',{class:'chips'},pre.map(([n,o])=>$('button',{class:'chip',on:{click:()=>{r.r.value=o;up()}}},n))),r.el,big,tx);up()},
+flop(el){const d=$('div',{class:'dots','aria-hidden':'true'}),tx=$('p',{role:'status'},'Chaque rond est un flop. Rouge : au moins un A ou un K.');for(let i=0;i<100;i++)d.append($('i'));const deck=[];for(let v=0;v<13;v++)for(let s=0;s<4;s++)if(!((v===12&&s===0)||(v===11&&s===3)))deck.push(v);
+ function go(){let n=0;[...d.children].forEach(x=>{const h=shuffle(deck).slice(0,3).some(v=>v>=11);x.className=h?'h':'';n+=h?1:0});tx.textContent=`Cette fois : ${n} flops sur 100 avec un A ou un K. En moyenne, 32.`}
+ el.append($('h3',{},'Cent flops avec AKo'),d,$('div',{class:'row'},$('button',{class:'btn',on:{click:go}},'Tirer cent flops')),tx)},
+tree(el){const data=[['Personne','Open si ta main est dans ta range, sinon fold.'],['Un limper','77+, ATs+, AJo+, KQ : iso-raise, plus 1 BB par limper. Base : 4,5 BB au-dessus de 60 BB, 3,5 BB entre 15 et 27, 4 BB entre les deux. Le reste : fold, ou check en BB.'],['Un open','QQ, KK, AA, AK : 3-bet à environ 3 fois son open. In position avec 30 BB ou plus : call avec 22 à JJ, AJs, KQs, QJs, JTs. Le reste : fold. En SB : 3-bet ou fold, sauf petites pocket pairs en deep stack.'],['Un gros shove','Contre un inconnu deep : call avec 99+, AQ+. Sinon fold. Puis vérifie tes pot odds.'],['Un shove sous 10 BB','Calcule tes pot odds. Sa range est souvent large, donc la tienne pour call s’élargit aussi.']],tx=$('p',{role:'status'}),c=chooser(data.map(x=>x[0]),i=>{tx.textContent=data[i][1]});
+ el.append($('h3',{},'Que s’est-il passé avant toi ?'),c.el,tx);c.go(0)}
+};
+home();SY.start();
+addEventListener('online',()=>SY.start());document.addEventListener('visibilitychange',()=>{if(!document.hidden)SY.start()});
+</script>
+
+</body></html>
