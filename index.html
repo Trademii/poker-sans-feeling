@@ -44,6 +44,9 @@ button:focus-visible,input:focus-visible{outline:3px dashed var(--red);outline-o
 .stars{letter-spacing:2px;font-size:18px;color:#8A8A8A}.stars i{font-style:normal;color:var(--red)}
 .panel{background:var(--paper);border:3.5px solid var(--ink);border-radius:10px 14px 8px 16px/14px 9px 15px 10px;padding:20px;display:grid;grid-template-columns:minmax(0,1fr);gap:16px;scroll-margin-top:16px}
 .panel.t1,.panel.t2{background:var(--hi2)}
+.bar{height:24px;border:3px solid var(--ink);border-radius:var(--wob);background:var(--paper);overflow:hidden}.bar>i{display:block;height:100%;background:var(--hi)}.bar.ph>i{background:var(--ok)}
+.prog .row{align-items:baseline}.prog ul{margin:0;padding-left:1.2em;display:grid;gap:4px}.prog summary{cursor:pointer;text-decoration:underline wavy var(--red) 2px;text-underline-offset:5px}.prog details ul{margin-top:10px}
+.obj ol{margin:0;padding-left:1.3em;display:grid;gap:14px}.obj li::marker{font-family:var(--disp);color:var(--red)}.obj li p+p{margin-top:2px}
 .case{padding:0;overflow:hidden;gap:0}.case .art{border-bottom:3.5px solid var(--ink);background:var(--paper)}.case .art svg{display:block;width:100%;height:auto}.case .cap{padding:16px 20px 20px;display:grid;gap:10px}.case.t2 .art{background:var(--hi2)}.case.t2{background:var(--paper)}
 .say{display:grid;grid-template-columns:96px minmax(0,1fr);gap:18px;align-items:center}.say svg{width:96px;height:auto;display:block}
 @media(max-width:480px){.say{grid-template-columns:72px minmax(0,1fr);gap:12px}.say svg{width:72px}.panel{padding:16px}.case{padding:0}.table{aspect-ratio:.8}.felt{left:24%;right:24%}}
@@ -207,7 +210,9 @@ const L=[
 ];
 const QALL={};L.forEach((l,i)=>l.qs.forEach(x=>{x.lv=i;QALL[x.id]=x}));
 /* ---------- Mémoire ---------- */
-const KEY='psf1',DAY=864e5;const TKEY='psf1key',SITE_VERSION='a67d62fe58d2';let S={lv:{},q:{}},conf={},sync='none';
+const KEY='psf1',DAY=864e5;const TKEY='psf1key',SITE_VERSION='4f48561979b7';let S={lv:{},q:{}},conf={},sync='none',obj=null,pts=null;const OKEY='psf1obj',PKEY='psf1pts';
+try{obj=PokerSync.objectifs(JSON.parse(localStorage.getItem(OKEY)))}catch(e){}
+try{pts=PokerSync.points(JSON.parse(localStorage.getItem(PKEY)))}catch(e){}
 try{const x=JSON.parse(localStorage.getItem(KEY));if(x&&x.lv&&x.q)S=x}catch(e){}
 const num=x=>typeof x==='number'&&isFinite(x)?x:0;
 function merge(a,b){const o={lv:{},q:{}};for(const k of new Set([...Object.keys(a.lv||{}),...Object.keys(b.lv||{})])){const x=(a.lv||{})[k]||{},y=(b.lv||{})[k]||{},f=[num(x.first),num(y.first)].filter(Boolean);o.lv[k]={best:Math.max(num(x.best),num(y.best)),first:f.length?Math.min(...f):0,kept:!!(x.kept||y.kept)}}
@@ -217,8 +222,10 @@ function keep(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 function save(){keep();SY.push()}
 const token=()=>{try{return localStorage.getItem(TKEY)||''}catch(e){return ''}};
 const SY=PokerSync.create({fetch:(u,i)=>fetch(u,i),merge,same,getToken:token,getState:()=>S,
- setState:m=>{S=m;keep();if(view==='home')home()},onStatus:s=>{sync=s;foot()},
- onConfirm:c=>{if(!same(c,conf)){conf=c;if(view==='home')home()}}});
+ setState:m=>{S=m;keep();if(view==='home')home()},onStatus:s=>{sync=s;foot();const m=document.getElementById('objmsg');if(m)m.textContent=objMsg();const m2=document.getElementById('ptsmsg');if(m2)m2.textContent=ptsMsg()},
+ onConfirm:c=>{if(!same(c,conf)){conf=c;if(view==='home')home()}},
+ onObjectifs:x=>{if(JSON.stringify(x)!==JSON.stringify(obj)){obj=x;try{x?localStorage.setItem(OKEY,JSON.stringify(x)):localStorage.removeItem(OKEY)}catch(e){}if(view==='home')home()}},
+ onPoints:x=>{if(JSON.stringify(x)!==JSON.stringify(pts)){pts=x;try{x?localStorage.setItem(PKEY,JSON.stringify(x)):localStorage.removeItem(PKEY)}catch(e){}if(view==='home')home()}}});
 if(token())sync='pending';
 function answer(id,ok,rev){const old=S.q[id],x=old||{box:0},n=Date.now();x.box=ok?Math.min(4,(rev||!old)?num(x.box)+1:num(x.box)):0;x.due=n+(ok?[1,3,7,16,40][x.box]:1)*DAY;x.ts=n;S.q[id]=x;save()}
 const lv=k=>S.lv[k]||{best:0,first:0,kept:false};
@@ -278,12 +285,41 @@ const SAYS={ok:'Synchronisé',none:'Pas encore synchronisé sur cet appareil',pe
 function foot(){const f=document.getElementById('foot');if(f)f.textContent=(SAYS[sync]||SAYS.none)+' · version '+(SITE_VERSION[0]==='_'?'dev':SITE_VERSION)}
 function show(...c){app.replaceChildren(...c.flat().filter(x=>x));window.scrollTo(0,0);foot()}
 /* ---------- Accueil ---------- */
+const OMSG={none:'Clé absente sur cet appareil : ajoute-la dans « Synchroniser mes appareils » pour voir tes objectifs.',pending:'Chargement de tes objectifs…',ok:'Pas encore d’objectifs : Claude les fixe après la relecture de ton prochain tournoi.',denied:'Clé refusée : tes objectifs ne peuvent pas être lus.',offline:'Hors ligne : tes objectifs se chargeront à la prochaine connexion.',error:'Hors ligne : tes objectifs se chargeront à la prochaine connexion.'};
+const objMsg=()=>OMSG[sync]||OMSG.none;
+function objPanel(){const p=$('div',{class:'panel t1 obj'},$('h3',{},'Tes objectifs du moment'));
+ if(!obj){p.append($('p',{id:'objmsg'},objMsg()));return p}
+ p.append($('ol',{},obj.items.map(i=>$('li',{},$('p',{},i.titre),i.pourquoi?$('p',{class:'soft small'},i.pourquoi):null,i.score?$('p',{class:'small'},'Dernier tournoi : '+i.score):null))));
+ const d=/^\d{4}-\d{2}-\d{2}$/.test(obj.date)?obj.date.slice(8)+'/'+obj.date.slice(5,7):'';
+ if(d||obj.source)p.append($('p',{class:'soft small'},'Fixés par Claude'+(d?' le '+d:'')+(obj.source?', après '+obj.source:'')+'. Relis-les avant de t’asseoir à la table.'));
+ return p}
+/* Progression : points de Claude (points.json : tournois, Anki, objectifs, phases) + points du site, qui ne baissent jamais */
+const PMSG={none:'Ajoute ta clé dans « Synchroniser mes appareils » pour voir aussi tes points de tournois et d’Anki.',pending:'Chargement de tes points de tournois et d’Anki…',ok:'Tes points de tournois et d’Anki arrivent à la prochaine relecture.',denied:'Clé refusée : tes points de tournois et d’Anki ne peuvent pas être lus.',offline:'Hors ligne : tes points de tournois et d’Anki se chargeront à la prochaine connexion.',error:'Hors ligne : tes points de tournois et d’Anki se chargeront à la prochaine connexion.'};
+const ptsMsg=()=>PMSG[sync]||PMSG.none;
+function sitePts(){const st=L.map(stars),c=i=>st.filter(s=>s[i]).length,r=Object.keys(S.q).filter(id=>QALL[id]&&num(S.q[id].box)>=4).length;
+ return[{label:'Étapes du site : ★ (mini-test réussi)',n:c(0),pts:10*c(0)},{label:'Étapes du site : ★★ (retenu deux jours après)',n:c(1),pts:20*c(1)},{label:'Étapes du site : ★★★ (vu dans tes mains)',n:c(2),pts:40*c(2)},{label:'Questions du site retenues (4 rappels réussis)',n:r,pts:5*r}]}
+const seuil=n=>50*n*(n+1);
+const bar=(f,cls,lab)=>$('div',{class:'bar'+(cls?' '+cls:''),role:'progressbar','aria-label':lab,'aria-valuemin':'0','aria-valuemax':'100','aria-valuenow':String(Math.round(f*100))},$('i',{style:'width:'+Math.round(Math.max(0,Math.min(1,f))*100)+'%'}));
+const jm=d=>/^\d{4}-\d{2}-\d{2}$/.test(d)?d.slice(8)+'/'+d.slice(5,7):'';
+function progPanel(){const lines=[...(pts?pts.lignes:[]),...sitePts()],t=lines.reduce((a,l)=>a+l.pts,0);let n=0;while(seuil(n+1)<=t)n++;
+ const lo=seuil(n),hi=seuil(n+1),p=$('div',{class:'panel prog'},$('h3',{},'Ta progression'),
+  $('div',{class:'row'},$('h2',{},t+' points'),$('p',{class:'soft'},'Palier '+n)),
+  bar((t-lo)/(hi-lo),'','Points vers le palier '+(n+1)),
+  $('p',{class:'small'},'Encore '+(hi-t)+' points avant le palier '+(n+1)+'.'));
+ if(pts&&pts.phase&&pts.phase.criteres.length){const c=pts.phase.criteres,f=c.reduce((a,x)=>a+Math.min(1,x.fait/x.cible),0)/c.length;
+  p.append($('p',{},'Phase '+pts.phase.n+' : '+pts.phase.nom),bar(f,'ph','Critères de la phase '+pts.phase.n),
+   $('ul',{class:'small'},c.map(x=>$('li',{},x.label+' : '+x.fait+' sur '+x.cible+(x.fait>=x.cible?' ✓':'')))))}
+ if(!pts)p.append($('p',{id:'ptsmsg',class:'soft small'},ptsMsg()));
+ p.append($('details',{},$('summary',{},'D’où viennent tes points'),$('ul',{class:'small'},lines.map(l=>$('li',{},l.label+' : '+l.n+' → '+l.pts+' points')))));
+ if(pts&&(pts.date||pts.anki_date)){const d=jm(pts.date),a=jm(pts.anki_date);p.append($('p',{class:'soft small'},'Tournois comptés par Claude le '+d+(a&&a!==d?', Anki le '+a:'')+'. Les étapes du site comptent tout de suite.'))}
+ return p}
 const face=(i,st,cur)=>cur?ar(dis(50,52,1),'',100,112):ar(man(50,28,.95,{m:st[0]?SM:[FL,SM,SD][i%3],f:st[2]?YL:'#fff',l:st[0]?'-22-16':'-22 14',r:st[0]?'22-16':'22 14'}),'',100,112);
 function home(){view='home';const t=total(),r=Math.min(12,Math.floor(t/2)),cur=L.findIndex(l=>!lv(l.k).first),d=due(),left=2-t%2;
  const seats=L.map((l,i)=>{const a=(-90+i*45)*Math.PI/180,st=stars(l),b=$('button',{class:'seat'+(i===cur?' cur':lv(l.k).first?' done':''),style:`left:${50+39*Math.cos(a)}%;top:${50+39*Math.sin(a)}%`,'aria-label':`${l.n}, ${st.filter(Boolean).length} étoiles sur 3`,on:{click:()=>intro(i)}});b.append($('div',{html:face(i,st,i===cur)}),$('span',{class:'nm'},(i+1)+'. '+l.n),$('span',{class:'stars','aria-hidden':'true',html:st.map(x=>x?'<i>★</i>':'☆').join('')}));return b});
  const goI=cur<0?7:cur;
  show($('div',{class:'top'},$('div',{},$('h1',{html:'Poker <u>sans feeling</u>'}),$('p',{class:'soft'},'Huit étapes, huit idées. Fais le tour de la table.')),
   $('div',{class:'rank'},$('span',{class:'pcard'},short[r]),$('div',{},$('p',{class:'soft small'},'Ton niveau'),$('h3',{},ranks[r]),$('p',{class:'soft small'},t>=24?'Niveau maximum':left+(left>1?' étoiles':' étoile')+' avant '+ranks[r+1])))),
+  objPanel(),progPanel(),
   $('div',{class:'table'},$('div',{html:'<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" style="position:absolute;inset:0;width:100%;height:100%"><ellipse cx="50" cy="50" rx="26" ry="23" fill="#FFF6C2" stroke="#1b1b1b" stroke-width="3.5" vector-effect="non-scaling-stroke"/><ellipse cx="50" cy="50" rx="23.5" ry="20.8" fill="none" stroke="#1b1b1b" stroke-width="2" stroke-dasharray="7 9" vector-effect="non-scaling-stroke"/></svg>'}),$('div',{class:'felt'},$('div',{},$('h3',{},cur<0?'Tour de table fini':'Étape '+(cur+1)),$('p',{},cur<0?'Garde tes étoiles.':L[cur].n))),seats),
   $('div',{class:'row'},$('button',{class:'btn',on:{click:()=>intro(goI)}},cur<0?'Rejouer la final table':'Aller à l’étape '+(cur+1)),$('button',{class:'btn alt',disabled:d.length?null:'',on:{click:review}},d.length?'Rappel du jour : '+Math.min(8,d.length)+(d.length>1?' questions':' question'):'Pas de rappel aujourd’hui'),$('button',{class:'btn alt',on:{click:lexique}},'Lexique'),$('button',{class:'btn alt',on:{click:reglages}},'Synchroniser mes appareils')),
   $('div',{class:'panel'},$('h3',{},'Comment on gagne des étoiles'),$('p',{},'★ Tu comprends : mini-test réussi.'),$('p',{},'★★ Tu retiens : mini-test réussi à nouveau, au moins deux jours après.'),$('p',{},'★★★ Tu le joues : Claude relit tes vraies mains et n’y voit plus l’erreur de cette étape.'),$('p',{class:'soft'},'Deux étoiles font monter ta carte, du 2 à l’A. L’argent et le nombre de parties ne comptent pas.')),

@@ -32,7 +32,32 @@
     } catch (e) { return null; }
   }
 
-  /* o : { fetch, merge, same, getToken(), getState(), setState(s), onStatus(st), onConfirm(levels) }
+  /* objectifs.json (écrit par Claude) : { date, source, items: [{ titre, pourquoi, score }] }.
+     Renvoie une copie nettoyée (textes seulement, 5 objectifs au plus) ou null si rien d'utilisable. */
+  function objectifs(d) {
+    const s = x => typeof x === 'string' ? x : '';
+    if (!d || typeof d !== 'object' || !Array.isArray(d.items)) return null;
+    const items = d.items.filter(i => i && s(i.titre)).slice(0, 5).map(i => ({ titre: s(i.titre), pourquoi: s(i.pourquoi), score: s(i.score) }));
+    return items.length ? { date: s(d.date), source: s(d.source), items } : null;
+  }
+
+  /* points.json (écrit par outils/points.py) : { date, anki_date, lignes: [{ label, n, pts }], phase: { n, nom, criteres: [{ label, fait, cible }] } }.
+     Renvoie une copie nettoyée (nombres finis et positifs) ou null. Le total est recalculé ici. */
+  function points(d) {
+    const s = x => typeof x === 'string' ? x : '';
+    const n = x => typeof x === 'number' && isFinite(x) && x > 0 ? x : 0;
+    if (!d || typeof d !== 'object' || !Array.isArray(d.lignes)) return null;
+    const lignes = d.lignes.filter(l => l && s(l.label)).slice(0, 20).map(l => ({ label: s(l.label), n: n(l.n), pts: n(l.pts) }));
+    if (!lignes.length) return null;
+    let phase = null;
+    const p = d.phase;
+    if (p && typeof p === 'object' && s(p.nom) && Array.isArray(p.criteres)) {
+      phase = { n: n(p.n), nom: s(p.nom), criteres: p.criteres.filter(c => c && s(c.label) && n(c.cible)).slice(0, 8).map(c => ({ label: s(c.label), fait: n(c.fait), cible: n(c.cible) })) };
+    }
+    return { date: s(d.date), anki_date: s(d.anki_date), total: lignes.reduce((t, l) => t + l.pts, 0), lignes, phase };
+  }
+
+  /* o : { fetch, merge, same, getToken(), getState(), setState(s), onStatus(st), onConfirm(levels), onObjectifs(obj|null), onPoints(pts|null) }
      états : none (pas de clé), pending, ok, offline, denied, error */
   function create(o) {
     let running = null, again = false;
@@ -106,13 +131,23 @@
         else if (r.st === 'ok') o.onConfirm && o.onConfirm((r.data && typeof r.data.levels === 'object' && r.data.levels) || {});
         else if (r.st === 'denied') return setStatus('denied');
       } catch (e) {}
+      try {
+        const r = await get('objectifs.json');
+        if (r.st === 'absent') o.onObjectifs && o.onObjectifs(null);
+        else if (r.st === 'ok') o.onObjectifs && o.onObjectifs(objectifs(r.data));
+      } catch (e) {}
+      try {
+        const r = await get('points.json');
+        if (r.st === 'absent') o.onPoints && o.onPoints(null);
+        else if (r.st === 'ok') o.onPoints && o.onPoints(points(r.data));
+      } catch (e) {}
       return st;
     }
 
     return { push, start };
   }
 
-  const api = { create, encode, decode };
+  const api = { create, encode, decode, objectifs, points };
   root.PokerSync = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);
