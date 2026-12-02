@@ -45,7 +45,7 @@ button:focus-visible,input:focus-visible{outline:3px dashed var(--red);outline-o
 .panel{background:var(--paper);border:3.5px solid var(--ink);border-radius:10px 14px 8px 16px/14px 9px 15px 10px;padding:20px;display:grid;grid-template-columns:minmax(0,1fr);gap:16px;scroll-margin-top:16px}
 .panel.t1,.panel.t2{background:var(--hi2)}
 .bar{height:24px;border:3px solid var(--ink);border-radius:var(--wob);background:var(--paper);overflow:hidden}.bar>i{display:block;height:100%;background:var(--hi)}.bar.ph>i{background:var(--ok)}
-.prog .row{align-items:baseline}.prog ul{margin:0;padding-left:1.2em;display:grid;gap:4px}.prog summary{cursor:pointer;text-decoration:underline wavy var(--red) 2px;text-underline-offset:5px}.prog details ul{margin-top:10px}
+.prog .row{align-items:baseline}.prog .lvl{font-size:2.4em;margin:0}.prog h3{margin:14px 0 6px}.prog .gains,.prog .ck{list-style:none;padding-left:0}.prog .gains li{display:grid;grid-template-columns:2.8em 1fr}.prog ul{margin:0;padding-left:1.2em;display:grid;gap:4px}.prog summary{cursor:pointer;text-decoration:underline wavy var(--red) 2px;text-underline-offset:5px}.prog details ul{margin-top:10px}
 .obj ol{margin:0;padding-left:1.3em;display:grid;gap:14px}.obj li::marker{font-family:var(--disp);color:var(--red)}.obj li p+p{margin-top:2px}
 .case{padding:0;overflow:hidden;gap:0}.case .art{border-bottom:3.5px solid var(--ink);background:var(--paper)}.case .art svg{display:block;width:100%;height:auto}.case .cap{padding:16px 20px 20px;display:grid;gap:10px}.case.t2 .art{background:var(--hi2)}.case.t2{background:var(--paper)}
 .say{display:grid;grid-template-columns:96px minmax(0,1fr);gap:18px;align-items:center}.say svg{width:96px;height:auto;display:block}
@@ -210,7 +210,7 @@ const L=[
 ];
 const QALL={};L.forEach((l,i)=>l.qs.forEach(x=>{x.lv=i;QALL[x.id]=x}));
 /* ---------- Mémoire ---------- */
-const KEY='psf1',DAY=864e5;const TKEY='psf1key',SITE_VERSION='4f48561979b7';let S={lv:{},q:{}},conf={},sync='none',obj=null,pts=null;const OKEY='psf1obj',PKEY='psf1pts';
+const KEY='psf1',DAY=864e5;const TKEY='psf1key',SITE_VERSION='3efc74841bac';let S={lv:{},q:{}},conf={},sync='none',obj=null,pts=null;const OKEY='psf1obj',PKEY='psf1pts';
 try{obj=PokerSync.objectifs(JSON.parse(localStorage.getItem(OKEY)))}catch(e){}
 try{pts=PokerSync.points(JSON.parse(localStorage.getItem(PKEY)))}catch(e){}
 try{const x=JSON.parse(localStorage.getItem(KEY));if(x&&x.lv&&x.q)S=x}catch(e){}
@@ -232,7 +232,6 @@ const lv=k=>S.lv[k]||{best:0,first:0,kept:false};
 function stars(l){const s=lv(l.k);return[s.first>0,!!s.kept,conf[l.k]===true]}
 const total=()=>L.reduce((n,l)=>n+stars(l).filter(Boolean).length,0);
 const due=()=>Object.keys(S.q).filter(id=>QALL[id]&&S.q[id].due<=Date.now()&&num(S.q[id].box)<4);
-const ranks=['2','3','4','5','6','7','8','9','10','J','Q','K','A'],short=['2','3','4','5','6','7','8','9','10','J','Q','K','A'];
 /* ---------- Dessin ---------- */
 const $=(t,a,...c)=>{const e=document.createElement(t);for(const k in a||{}){if(k==='on')for(const ev in a.on)e.addEventListener(ev,a.on[ev]);else if(k==='html')e.innerHTML=a.html;else if(a[k]!==false&&a[k]!=null)e.setAttribute(k,a[k])}for(const x of c.flat())if(x!=null&&x!=='')e.append(typeof x==='string'?x.replace(/ ([:;?!%»])/g,' $1').replace(/« /g,'« '):x);return e};
 const app=document.getElementById('app');let view='home';
@@ -301,24 +300,26 @@ function sitePts(){const st=L.map(stars),c=i=>st.filter(s=>s[i]).length,r=Object
 const seuil=n=>50*n*(n+1);
 const bar=(f,cls,lab)=>$('div',{class:'bar'+(cls?' '+cls:''),role:'progressbar','aria-label':lab,'aria-valuemin':'0','aria-valuemax':'100','aria-valuenow':String(Math.round(f*100))},$('i',{style:'width:'+Math.round(Math.max(0,Math.min(1,f))*100)+'%'}));
 const jm=d=>/^\d{4}-\d{2}-\d{2}$/.test(d)?d.slice(8)+'/'+d.slice(5,7):'';
+/* Barème recopié de outils/points.py (Claude) et de sitePts (site) : changer les deux ensemble. */
+const GAINS=[[40,'★★★ sur une étape : Claude ne voit plus l’erreur dans tes vraies mains'],[20,'★★ sur une étape : mini-test réussi à nouveau, deux jours après au moins'],[10,'★ sur une étape : mini-test réussi'],[5,'Question du site retenue (4 rappels réussis)'],[15,'Objectif de session tenu'],[10,'Tournoi relu avec Claude'],[2,'Tournoi joué'],[5,'Jour avec Anki'],[1,'Révision Anki (30 par jour au plus)'],[3,'Carte Anki mûre (revue à 21 jours d’écart)'],[100,'Phase de la feuille de route franchie']];
 function progPanel(){const lines=[...(pts?pts.lignes:[]),...sitePts()],t=lines.reduce((a,l)=>a+l.pts,0);let n=0;while(seuil(n+1)<=t)n++;
- const lo=seuil(n),hi=seuil(n+1),p=$('div',{class:'panel prog'},$('h3',{},'Ta progression'),
-  $('div',{class:'row'},$('h2',{},t+' points'),$('p',{class:'soft'},'Palier '+n)),
-  bar((t-lo)/(hi-lo),'','Points vers le palier '+(n+1)),
-  $('p',{class:'small'},'Encore '+(hi-t)+' points avant le palier '+(n+1)+'.'));
+ const lo=seuil(n),hi=seuil(n+1),p=$('div',{class:'panel prog'},$('p',{class:'soft small'},'Ton niveau'),
+  $('div',{class:'row'},$('h2',{class:'lvl'},'Niveau '+(n+1)),$('p',{},t+' points')),
+  bar((t-lo)/(hi-lo),'','Points vers le niveau '+(n+2)),
+  $('p',{class:'small'},'Encore '+(hi-t)+' points pour passer au niveau '+(n+2)+'.'));
  if(pts&&pts.phase&&pts.phase.criteres.length){const c=pts.phase.criteres,f=c.reduce((a,x)=>a+Math.min(1,x.fait/x.cible),0)/c.length;
-  p.append($('p',{},'Phase '+pts.phase.n+' : '+pts.phase.nom),bar(f,'ph','Critères de la phase '+pts.phase.n),
-   $('ul',{class:'small'},c.map(x=>$('li',{},x.label+' : '+x.fait+' sur '+x.cible+(x.fait>=x.cible?' ✓':'')))))}
+  p.append($('h3',{},'Pour finir la phase '+pts.phase.n+' ('+pts.phase.nom+')'),bar(f,'ph','Critères de la phase '+pts.phase.n),
+   $('ul',{class:'small ck'},c.map(x=>$('li',{},(x.fait>=x.cible?'✓ ':'☐ ')+x.label+(x.cible>1?' : '+x.fait+' sur '+x.cible:'')))))}
+ p.append($('h3',{},'Ce qui rapporte des points'),$('ul',{class:'small gains'},GAINS.map(([v,l])=>$('li',{},$('b',{},'+'+v),' '+l))));
  if(!pts)p.append($('p',{id:'ptsmsg',class:'soft small'},ptsMsg()));
  p.append($('details',{},$('summary',{},'D’où viennent tes points'),$('ul',{class:'small'},lines.map(l=>$('li',{},l.label+' : '+l.n+' → '+l.pts+' points')))));
  if(pts&&(pts.date||pts.anki_date)){const d=jm(pts.date),a=jm(pts.anki_date);p.append($('p',{class:'soft small'},'Tournois comptés par Claude le '+d+(a&&a!==d?', Anki le '+a:'')+'. Les étapes du site comptent tout de suite.'))}
  return p}
 const face=(i,st,cur)=>cur?ar(dis(50,52,1),'',100,112):ar(man(50,28,.95,{m:st[0]?SM:[FL,SM,SD][i%3],f:st[2]?YL:'#fff',l:st[0]?'-22-16':'-22 14',r:st[0]?'22-16':'22 14'}),'',100,112);
-function home(){view='home';const t=total(),r=Math.min(12,Math.floor(t/2)),cur=L.findIndex(l=>!lv(l.k).first),d=due(),left=2-t%2;
+function home(){view='home';const cur=L.findIndex(l=>!lv(l.k).first),d=due();
  const seats=L.map((l,i)=>{const a=(-90+i*45)*Math.PI/180,st=stars(l),b=$('button',{class:'seat'+(i===cur?' cur':lv(l.k).first?' done':''),style:`left:${50+39*Math.cos(a)}%;top:${50+39*Math.sin(a)}%`,'aria-label':`${l.n}, ${st.filter(Boolean).length} étoiles sur 3`,on:{click:()=>intro(i)}});b.append($('div',{html:face(i,st,i===cur)}),$('span',{class:'nm'},(i+1)+'. '+l.n),$('span',{class:'stars','aria-hidden':'true',html:st.map(x=>x?'<i>★</i>':'☆').join('')}));return b});
  const goI=cur<0?7:cur;
- show($('div',{class:'top'},$('div',{},$('h1',{html:'Poker <u>sans feeling</u>'}),$('p',{class:'soft'},'Huit étapes, huit idées. Fais le tour de la table.')),
-  $('div',{class:'rank'},$('span',{class:'pcard'},short[r]),$('div',{},$('p',{class:'soft small'},'Ton niveau'),$('h3',{},ranks[r]),$('p',{class:'soft small'},t>=24?'Niveau maximum':left+(left>1?' étoiles':' étoile')+' avant '+ranks[r+1])))),
+ show($('div',{class:'top'},$('div',{},$('h1',{html:'Poker <u>sans feeling</u>'}),$('p',{class:'soft'},'Huit étapes, huit idées. Fais le tour de la table.'))),
   objPanel(),progPanel(),
   $('div',{class:'table'},$('div',{html:'<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" style="position:absolute;inset:0;width:100%;height:100%"><ellipse cx="50" cy="50" rx="26" ry="23" fill="#FFF6C2" stroke="#1b1b1b" stroke-width="3.5" vector-effect="non-scaling-stroke"/><ellipse cx="50" cy="50" rx="23.5" ry="20.8" fill="none" stroke="#1b1b1b" stroke-width="2" stroke-dasharray="7 9" vector-effect="non-scaling-stroke"/></svg>'}),$('div',{class:'felt'},$('div',{},$('h3',{},cur<0?'Tour de table fini':'Étape '+(cur+1)),$('p',{},cur<0?'Garde tes étoiles.':L[cur].n))),seats),
   $('div',{class:'row'},$('button',{class:'btn',on:{click:()=>intro(goI)}},cur<0?'Rejouer la final table':'Aller à l’étape '+(cur+1)),$('button',{class:'btn alt',disabled:d.length?null:'',on:{click:review}},d.length?'Rappel du jour : '+Math.min(8,d.length)+(d.length>1?' questions':' question'):'Pas de rappel aujourd’hui'),$('button',{class:'btn alt',on:{click:lexique}},'Lexique'),$('button',{class:'btn alt',on:{click:reglages}},'Synchroniser mes appareils')),
